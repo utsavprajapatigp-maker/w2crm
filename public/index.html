@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>W2 Informatics CRM</title>
 <script src="platform.js"></script>
+<script src="figures.js"></script>
 <meta name="robots" content="noindex">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;800&display=swap" rel="stylesheet">
@@ -60,7 +61,7 @@ main{max-width:1320px;margin:0 auto;padding:24px max(4vw,16px) 64px}
   </div>
   <nav aria-label="Sections">
     <a href="#dashboard">Dashboard</a><a href="#install-base">Install base</a><a href="#accounts">Accounts</a>
-    <a href="#renewals">Renewals</a><a href="#follow-ups">Follow-ups</a><a href="#add-sid" class="add">+ Add SID</a>
+    <a href="#renewals">Renewals</a><a href="#follow-ups">Follow-ups</a><a href="#add-sid" class="add" hidden>+ Add SID</a><a href="#admin" class="adm" hidden>Admin</a>
   </nav>
 </header>
 <main>
@@ -85,11 +86,11 @@ main{max-width:1320px;margin:0 auto;padding:24px max(4vw,16px) 64px}
   <div class="head"><div><h2 id="dashTitle">Dashboard</h2><p class="mute" id="dashSub"></p></div></div>
   <div class="kpis" id="kpis"></div>
   <div class="grid2">
-    <div class="card"><h3>Target vs achievement by region (₹ Cr)</h3><p class="sub">Service + Opex + Capex achievement against total target. Snapshot from the invoice report, 04.12.2026.</p><div class="bars" id="tgtBars"></div>
+    <div class="card"><h3>Target vs achievement by region (₹ Cr)</h3><p class="sub">Service + Opex + Capex achievement against total target, from the latest tracker upload.</p><div class="bars" id="tgtBars"></div>
       <div class="legend"><span><i style="background:var(--em)"></i>Service</span><span><i style="background:#7dd3b0"></i>Opex + Capex</span><span><i style="background:var(--ink);width:3px"></i>Target</span></div></div>
     <div class="card"><h3>Contract status by region</h3><p class="sub">Live count of SIDs from the install base.</p><div class="bars" id="segBars"></div><div class="legend" id="segLegend"></div></div>
     <div class="card"><h3>Renewals due in the next 90 days</h3><p class="sub">AMC end or warranty expiry, LIVE sites only.</p><ul class="list" id="dueList"></ul></div>
-    <div class="card"><h3>Outstanding receivables by ageing</h3><p class="sub">From the AR sheet, 04.12.2026.</p><div class="bars" id="arBars"></div></div>
+    <div class="card"><h3>Outstanding receivables by ageing</h3><p class="sub">From the AR sheet of the latest tracker upload.</p><div class="bars" id="arBars"></div></div>
   </div>
 </section>
 
@@ -152,6 +153,28 @@ table.t{width:100%;border-collapse:collapse;font-size:15px}
 .formbar{position:sticky;bottom:0;background:var(--bg);border-top:2px solid var(--ink);padding:12px 0;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .chk{display:flex!important;grid-template-columns:none!important;gap:8px!important;align-items:center;font-weight:500!important}.chk input{min-height:auto;width:20px;height:20px}
 </style>
+<style>
+[hidden]{display:none!important}
+.adm{display:grid;gap:16px;max-width:980px}.adm p{margin:0 0 12px;font-size:15px}.adm .list{margin:0 0 12px}
+.adm input[type=date]{min-height:40px;padding:4px 10px;border:1px solid var(--line);border-radius:10px;font:inherit}
+</style>
+<section class="view" id="v-admin">
+  <div class="head"><div><h2>Admin</h2><p class="mute">Daily and monthly updates. Only the master admin sees this page; the team sees every change within a minute.</p></div></div>
+  <div class="adm" id="admBody">
+    <div class="card"><h3>Install base (daily)</h3><p class="sub" id="admSids"></p>
+      <p>One SID: <a href="#add-sid">+ Add SID</a>. To change or delete one, open it from <a href="#install-base">Install base</a> and use <b>Edit</b> or <b>Delete</b>.</p>
+      <p>Many at once: upload the latest W2 Tracker (or any sheet laid out like <i>Install Base</i>). New SIDs are added; in the next step you can tick a box to also overwrite SIDs whose details changed.</p>
+      <button class="btn pri" type="button" id="admImpIB">Upload install base from Excel</button></div>
+    <div class="card"><h3>Targets, invoices, AMC POs, AR, sales orders, team (monthly)</h3><p class="sub" id="admAsOf"></p>
+      <p>Upload the latest W2 Tracker workbook. The CRM reads the <i>Region Wise Achievement</i>, <i>Invoice Report</i>, <i>AMC PO</i>, <i>AR</i>, <i>Sales Orders</i>, <i>Service Bill</i> and <i>Team</i> sheets and shows you what it found. Nothing changes until you click <b>Save</b>.</p>
+      <label class="btn pri" style="display:inline-grid;place-items:center">Choose tracker workbook<input type="file" id="admFigFile" accept=".xlsx,.xlsm,.xls" hidden></label>
+      <div id="admFigPrev" style="margin-top:14px"></div></div>
+    <div class="card"><h3>Who can do what</h3>
+      <ul class="list"><li><span>Admin password</span><b>Everything: add, edit, delete and import SIDs; monthly figures</b></li><li><span>Team password</span><b>View everything, add and close follow-ups, export to Excel</b></li></ul>
+      <p class="sub">Change either password in Cloudflare (Pages project → Settings → Variables and secrets), then redeploy. Everyone who used that password is logged out.</p></div>
+  </div>
+</section>
+
 <section class="view" id="v-add-sid">
   <div class="head"><div><h2 id="formTitle">Add a SID</h2><p class="mute">Saves straight into the shared install base. Pick an existing account and its site details fill in for you.</p></div></div>
   <form class="form" id="sidForm" novalidate autocomplete="off">
@@ -245,7 +268,7 @@ body.widget #widget{display:flex}
 {
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const S={sids:new Map(),acts:[],snap:null,db:null,user:null,me:null,canWrite:true,names:{},page:0,sort:{k:'account',d:1},editId:null};
+const S={sids:new Map(),acts:[],snap:null,base:null,fig:null,figInfo:null,roleKnown:false,db:null,user:null,me:null,canWrite:false,names:{},page:0,sort:{k:'account',d:1},editId:null};
 const FIELDS=[["zone","Zone"],["region","Region"],["sid","SID"],["inf","Inf"],["location","Location"],["gl","Group Leader"],["tl","Team Leader"],["account","Account"],["synonyms","Synonyms"],["siteId","Site ID"],["strategy","Strategy"],["site","Site"],["industry","Industry"],["product","Product"],["license","License No"],["typeOfSales","Type of Sales"],["installDate","Install Date"],["warrantyEnd","Warranty Expiry Date"],["amcStart","AMC Start Date"],["amcEnd","AMC End Date"],["fy","FY"],["months","No. of Months"],["contractRemarks","CONTRACT REMARKS"],["segment","Segment (Contract Status)"],["ibStatus","INSTALL BASE STATUS"],["removedRemarks","Removed Remarks"],["engineer","INF Engineer"],["status","Status"],["swInvNo","SW Invoice No"],["swInvDate","SW Invoice Date"],["swPoNo","SW PO NO"],["swPoDate","SW PO Date"],["active","Active"],["pendingRemarks","Pending Installation REMARKS"],["version","Version No."],["instruments","No. of instruments"],["lims","Lims"],["parallelNet","Parallel Network"],["mdr","MDR (Yes/No)"],["reportSet","ReportSet (Yes/No)"],["esign","eSign (Yes/No)"]];
 const LBL=Object.fromEntries(FIELDS);
 const DEF={zone:["W2-NG","W2-SG"],region:["W2-MP","W2-NG","W2-SG-ANK","W2-SG-BDR","W2-SG-SRT","W2-SG-VAP"],product:["iPkg","CS","Full CS","LabSolution CS","Lab Solutions"],segment:["AMC","AMC Renewal","AMC Past Contract","WAR","WAR Expiry","Un Touched","Pending Installation","Removed"],ibStatus:["LIVE","Pending Installation","Moved to other network","Plant Shutdown","Toshvin Server"],active:["Yes","No"],status:["Open","Close"],lims:["Yes","No"],parallelNet:["Yes","No"],mdr:["Yes","No"],reportSet:["Yes","No"],esign:["Yes","No"],strategy:[],industry:[],typeOfSales:[]};
@@ -366,7 +389,7 @@ function actsHtml(filter,ctx){
   const L=S.acts.filter(filter).sort((a,b)=>(b.at||'').localeCompare(a.at||''));
   names(uniq(L.map(a=>a.by))).then(()=>$$('#dBody [data-by]').forEach(el=>el.textContent=S.names[el.dataset.by]||'Someone'));
   return`<h4>Follow-ups &amp; notes</h4><ul class="list">${L.map(a=>`<li><span style="flex:1"><b>${esc(a.type)}</b> — ${esc(a.text)}<br><span class="mute" style="font-size:13px">${a.due?'Due '+esc(fd(a.due))+' · ':''}<span data-by="${esc(a.by||'')}">${esc(S.names[a.by]||'')}</span> · ${esc(fd((a.at||'').slice(0,10)))}</span></span><button class="btn" type="button" data-toggle="${esc(a._id)}">${a.done?'Reopen':'Done'}</button></li>`).join('')||'<li class="mute">Nothing logged yet.</li>'}</ul>
-  ${S.canWrite?`<form class="note" id="noteForm" data-ctx="${esc(JSON.stringify(ctx))}"><div class="row"><select name="type" aria-label="Type"><option>Call</option><option>Visit</option><option>Renewal follow-up</option><option>Payment follow-up</option><option>Installation</option><option>Note</option></select><input type="date" name="due" aria-label="Due date"></div><textarea name="text" placeholder="What happened / what's next?" aria-label="Note" required></textarea><div class="row"><button class="btn pri" type="submit">Log follow-up</button><span class="hint" id="noteMsg"></span></div></form>`:''}`;
+  ${S.db?`<form class="note" id="noteForm" data-ctx="${esc(JSON.stringify(ctx))}"><div class="row"><select name="type" aria-label="Type"><option>Call</option><option>Visit</option><option>Renewal follow-up</option><option>Payment follow-up</option><option>Installation</option><option>Note</option></select><input type="date" name="due" aria-label="Due date"></div><textarea name="text" placeholder="What happened / what's next?" aria-label="Note" required></textarea><div class="row"><button class="btn pri" type="submit">Log follow-up</button><span class="hint" id="noteMsg"></span></div></form>`:''}`;
 }
 function showSid(id){
   const r=S.sids.get(id);if(!r)return;S.open={sid:id};
@@ -452,8 +475,57 @@ async function save(again){
 form.addEventListener('submit',e=>{e.preventDefault();save(false)});$('#saveNew').addEventListener('click',()=>save(true));$('#resetBtn').addEventListener('click',()=>loadForm(null));
 
 /* ---------- routing & events ---------- */
-const VIEWS={dashboard:renderDash,'install-base':renderIB,accounts:renderAcc,renewals:renderBoard,'follow-ups':renderFU,'add-sid':setupForm};
-function route(){let v=location.hash.slice(1);if(!VIEWS[v])v='dashboard';$$('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));$$('nav a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+v)&&a.setAttribute('aria-current','page'));
+const VIEWS={dashboard:renderDash,'install-base':renderIB,accounts:renderAcc,renewals:renderBoard,'follow-ups':renderFU,'add-sid':setupForm,admin:renderAdmin};
+/* ---------- roles: master admin vs team ---------- */
+function applyRole(){
+  $$('nav a.add,#v-install-base .act').forEach(x=>x.hidden=!S.canWrite);$('nav a.adm').hidden=!S.canWrite;
+  if(S.roleKnown&&!S.canWrite&&['add-sid','admin'].includes(location.hash.slice(1)))location.hash='dashboard';
+}
+/* ---------- monthly figures: the admin's latest upload, else data.json ---------- */
+function applyFigures(){
+  const f=S.fig||{},snap={...(S.base||{})};
+  for(const k of W2Figures.KEYS)if(Array.isArray(f[k]?.rows))snap[k]=f[k].rows;
+  if(f.info?.asOf)snap.asOf=f.info.asOf;S.figInfo=f.info||null;
+  if(!S.base&&!f.info)return;S.snap=snap;renderAll();
+}
+async function loadFigures(){
+  try{const r=await fetch('/api/figures',{credentials:'same-origin',cache:'no-store'});if(!r.ok)return;S.fig=Object.fromEntries((await r.json()).map(d=>[d.id,d.data]));applyFigures()}catch(e){}
+}
+async function loadXLSX(){if(!window.XLSX)await new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';s.onload=ok;s.onerror=()=>no(new Error('Couldn’t load the Excel reader — check the internet connection.'));document.head.appendChild(s)})}
+const pctOf=sn=>{let T=0,A=0;for(const t of sn?.targets||[]){T+=(+t.svcTarget||0)+(+t.salesTarget||0);A+=(+t.svcAch||0)+(+t.svcBill||0)+(+t.opex||0)+(+t.capex||0)}return{T,A,p:T?Math.round(A/T*100):0}};
+function renderAdmin(){
+  if(!S.canWrite){$('#admBody').hidden=true;return}$('#admBody').hidden=false;
+  $('#admSids').textContent=`${S.sids.size} SIDs in the install base right now.`;
+  const i=S.figInfo;$('#admAsOf').textContent=i?`Showing figures as of ${fd(i.asOf)} — uploaded by ${i.by||'admin'} on ${fd(String(i.at||'').slice(0,10))} from ${i.file||'a workbook'}.`:`Showing figures as of ${fd(S.snap?.asOf)} (the version the CRM started with).`;
+}
+$('#admImpIB').addEventListener('click',()=>{if(S.canWrite)$('#impFile').click()});
+$('#admFigFile').addEventListener('change',async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f||!S.db||!S.canWrite)return;const box=$('#admFigPrev');box.innerHTML='<p class="mute">Reading the workbook…</p>';
+  let res;try{await loadXLSX();res=W2Figures.parseWorkbook(XLSX,XLSX.read(await f.arrayBuffer(),{cellDates:true}))}catch(err){box.innerHTML=`<p class="hint bad">${esc(err.message||'Couldn’t read that file.')}</p>`;return}
+  const keys=W2Figures.KEYS.filter(k=>res.figures[k]),cur=S.snap||{};
+  const probs=[...res.errors,...res.missing.map(m=>`No ${m} sheet found — kept as it is.`)];
+  if(!keys.length){box.innerHTML=`<p class="hint bad">Nothing to update from ${esc(f.name)}. ${esc(probs.join(' '))}</p>`;return}
+  const a=pctOf(cur),b=res.figures.targets?pctOf(res.figures):null;
+  const ar=x=>(x||[]).reduce((s,r)=>s+(+r.outstanding||0),0);
+  box.innerHTML=`<p><b>${esc(f.name)}</b> — check these before saving:</p>
+    <ul class="list">${W2Figures.KEYS.map(k=>`<li><span>${esc(W2Figures.LABELS[k])}${res.sheets[k]?` <small class="mute">(${esc(res.sheets[k])})</small>`:''}</span><b>${res.figures[k]?`${(cur[k]||[]).length} → ${res.figures[k].length} rows`:'not updated'}</b></li>`).join('')}
+    ${b?`<li><span>Target achievement</span><b>${a.p}% → ${b.p}% (₹${b.A.toFixed(2)} of ${b.T.toFixed(2)} Cr)</b></li>`:''}
+    ${res.figures.ar?`<li><span>Receivables outstanding</span><b>${inr(ar(cur.ar))} → ${inr(ar(res.figures.ar))}</b></li>`:''}</ul>
+    ${probs.length?`<p class="hint bad">${esc(probs.join(' '))}</p>`:''}
+    <label style="display:flex;gap:8px;align-items:center;margin:0 0 12px;font-weight:600">Figures as of <input type="date" id="admAsOfIn" value="${esc(res.asOf||iso(new Date()))}"></label>
+    <button class="btn pri" type="button" id="admFigSave">Save and replace these figures</button> <button class="btn" type="button" id="admFigCancel">Cancel</button> <span class="hint" id="admFigMsg"></span>`;
+  $('#admFigCancel').onclick=()=>{box.innerHTML=''};
+  $('#admFigSave').onclick=async()=>{
+    const btn=$('#admFigSave'),msg=$('#admFigMsg'),asOf=$('#admAsOfIn').value;
+    if(!asOf){msg.textContent='Pick the “as of” date first.';msg.className='hint bad';return}
+    btn.disabled=true;msg.textContent='Saving…';msg.className='hint';const now=new Date().toISOString(),by=S.me||null;
+    const docs=keys.map(k=>({id:k,data:{rows:res.figures[k],sheet:res.sheets[k],file:f.name,at:now,by}}));
+    docs.push({id:'info',data:{asOf,file:f.name,at:now,by,tables:keys}});
+    try{await S.db.collection('figures').bulkSet(docs);await loadFigures();box.innerHTML=`<p class="hint ok">Saved — everyone now sees the figures as of ${esc(fd(asOf))}.</p>`;renderAdmin()}
+    catch(err){btn.disabled=false;msg.textContent='Not saved: '+(err.message||err.code||'error')+'. Nothing was changed.';msg.className='hint bad'}
+  };
+});
+function route(){let v=location.hash.slice(1);if(!VIEWS[v])v='dashboard';if(S.roleKnown&&!S.canWrite&&(v==='add-sid'||v==='admin')){history.replaceState(null,'','#dashboard');v='dashboard'}$$('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));$$('nav a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+v)&&a.setAttribute('aria-current','page'));
   if(v==='add-sid'){setupForm();if(!S.pendingEdit&&!S.keepForm)loadForm(null,S.preset);S.preset=null;S.keepForm=false}VIEWS[v]();}
 function renderAll(){renderWidget();const p=store.get('w2crm-open');if(p&&S.sids.has(p)&&S.mode!=='widget'){store.set('w2crm-open',null);location.hash='install-base';setTimeout(()=>showSid(p),0)}const v=location.hash.slice(1);(VIEWS[v]||renderDash)();if(v!=='add-sid')setupForm();if(S.open?.sid&&S.sids.has(S.open.sid)&&!$('#noteForm textarea')?.value)showSid(S.open.sid)}
 addEventListener('hashchange',route);
@@ -522,7 +594,7 @@ async function checkSeed(){
 const HDR=Object.fromEntries(FIELDS.map(([k,l])=>[l.toLowerCase().trim(),k]));
 function xlDate(v){if(v instanceof Date)return iso(v);if(typeof v==='number'&&v>20000&&v<80000){const d=new Date(Math.round((v-25569)*864e5));return iso(new Date(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate()))}const s=String(v).trim();let m=/^(\d{4})-(\d{2})-(\d{2})/.exec(s);if(m)return m[0];m=/^(\d{1,2})[./-](\d{1,2})[./-](\d{4})$/.exec(s);if(m)return`${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`;return s}
 $('#impFile').addEventListener('change',async e=>{
-  const f=e.target.files[0];e.target.value='';if(!f||!S.db)return;
+  const f=e.target.files[0];e.target.value='';if(!f||!S.db||!S.canWrite)return;
   try{if(!window.XLSX)await new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';s.onload=ok;s.onerror=no;document.head.appendChild(s)});
     const wb=XLSX.read(await f.arrayBuffer(),{cellDates:true});const sh=wb.Sheets[wb.SheetNames.find(n=>/install\s*base$/i.test(n.trim()))||wb.SheetNames[0]];
     const aoa=XLSX.utils.sheet_to_json(sh,{header:1,raw:true,defval:null});const hdr=(aoa[0]||[]).map(h=>String(h??'').toLowerCase().trim());
@@ -601,15 +673,18 @@ $('#widget').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches
 
 /* ---------- boot ---------- */
 route();
-fetch('data.json').then(r=>r.json()).then(j=>{S.snap=j;renderAll()}).catch(()=>banner('Couldn’t load the targets/invoice snapshot; install base still works.'));
+applyRole();
+fetch('data.json').then(r=>r.json()).then(j=>{S.base=j;applyFigures()}).catch(()=>{if(!S.fig?.info)banner('Couldn’t load the targets/invoice snapshot; install base still works.')});
+loadFigures();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')loadFigures()});
 (async()=>{
   const [db,user,downloads]=await Promise.all([claude.use('db'),claude.use('user'),claude.use('downloads')]);
   S.user=user;S.downloads=downloads;$('#exportBtn').hidden=!downloads;
   if(!db){status('Offline',false);banner('Can’t reach the CRM server. Check your internet connection and reload.');return}
   S.db=db;
-  if(user){try{S.me=await user.id()}catch(e){}try{const w=await user.can('data.write');if(w===false){S.canWrite=false;$$('nav a.add,#v-install-base .act').forEach(x=>x.hidden=true)}}catch(e){}}
+  if(user){try{S.me=await user.id()}catch(e){}try{S.canWrite=(await user.can('data.write'))!==false}catch(e){S.canWrite=false}}
+  S.roleKnown=true;applyRole();route();
   let t=setTimeout(()=>status('Still connecting — data may be out of date',false),10000),gotS=false,gotA=false;
-  db.collection('sids').onSnapshot(snap=>{S.sids=new Map(snap.docs.map(d=>[d.id,{...d.data(),_id:d.id}]));gotS=true;if(!snap.metadata.fromCache){clearTimeout(t);status(`Live · ${S.sids.size} SIDs`,true);if(!S.seedChecked){S.seedChecked=true;checkSeed()}}renderAll()},
+  db.collection('sids').onSnapshot(snap=>{S.sids=new Map(snap.docs.map(d=>[d.id,{...d.data(),_id:d.id}]));gotS=true;if(!snap.metadata.fromCache){clearTimeout(t);status(`Live · ${S.sids.size} SIDs`,true);}renderAll()},
     err=>{clearTimeout(t);status('Disconnected',false);banner('Couldn’t load the install base ('+(err.message||err.code)+'). Reload the page to try again.')});
   db.collection('activities').onSnapshot(snap=>{S.acts=snap.docs.map(d=>({...d.data(),_id:d.id}));gotA=true;renderWidget();const v=location.hash.slice(1);if(v==='follow-ups'||v==='renewals')VIEWS[v]();if(S.open&&!S.open.imp&&!$('#noteForm textarea')?.value)(S.open.sid?showSid(S.open.sid):showAcc(S.open.acc))},err=>{});
 })();
