@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>W2 CRM · Log in</title>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#04140d);--ink:light-dark(#0b0b0b,#e8f3ee);--mute:light-dark(#5b6360,#93a89f);--line:light-dark(#d9dedb,#1d3329);--em:#00a86b;--pink:light-dark(#ffd6e0,#3a1d26);--pinkInk:light-dark(#8a1238,#ffb3c6)}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;place-items:center;background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,sans-serif;padding:20px}
+.card{width:min(400px,100%);border:2px solid var(--ink);border-radius:16px;overflow:hidden}
+.top{background:var(--em);color:#fff;padding:22px 24px;display:flex;gap:12px;align-items:center}
+.mark{width:42px;height:42px;border-radius:10px;background:#fff;color:var(--em);display:grid;place-items:center;font-weight:800}
+h1{margin:0;font-size:22px;font-weight:800;line-height:1.1}.top p{margin:2px 0 0;font-size:14px;opacity:.9}
+form{padding:22px 24px 24px;display:grid;gap:14px}
+label{display:grid;gap:5px;font-size:14px;font-weight:600}
+input{min-height:46px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:inherit;font:inherit;font-size:16px}
+input:focus-visible,button:focus-visible{outline:3px solid var(--em);outline-offset:2px}
+button{min-height:46px;border:0;border-radius:10px;background:var(--em);color:#fff;font:inherit;font-weight:700;cursor:pointer}
+button:disabled{opacity:.6}
+.msg{display:none;background:var(--pink);color:var(--pinkInk);border-radius:10px;padding:10px 12px;font-size:14px}
+small{color:var(--mute);font-size:13px}
+</style>
+</head>
+<body>
+<main class="card">
+  <div class="top"><div class="mark" aria-hidden="true">W2</div><div><h1>W2 Informatics CRM</h1><p>Install base, renewals &amp; accounts</p></div></div>
+  <form id="f" novalidate>
+    <div class="msg" id="msg" role="alert"></div>
+    <label>Your name<input name="name" autocomplete="name" placeholder="e.g. Prashant" required maxlength="40"></label>
+    <label>Team password<input name="password" type="password" autocomplete="current-password" required></label>
+    <button type="submit" id="go">Log in</button>
+    <small>Your name is recorded on the SIDs and follow-ups you add or change. You stay logged in for 30 days on this computer.</small>
+  </form>
+</main>
+<script>
+{
+  const f = document.getElementById("f"), msg = document.getElementById("msg"), go = document.getElementById("go");
+  try { const n = localStorage.getItem("w2crm-name"); if (n) f.name.value = n; } catch (e) {}
+  (f.name.value ? f.password : f.name).focus();
+  f.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    msg.style.display = "none";
+    const name = f.name.value.trim(), password = f.password.value;
+    if (!name || !password) { msg.textContent = "Enter your name and the team password."; msg.style.display = "block"; return; }
+    go.disabled = true; go.textContent = "Checking…";
+    try {
+      const r = await fetch("/api/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name, password }), credentials: "same-origin" });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.error || "Couldn't log in.");
+      try { localStorage.setItem("w2crm-name", name); } catch (e) {}
+      location.href = "/";
+    } catch (err) {
+      msg.textContent = err.message; msg.style.display = "block"; f.password.select();
+    } finally { go.disabled = false; go.textContent = "Log in"; }
+  });
+}
+</script>
+</body>
+</html>
