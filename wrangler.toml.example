@@ -1,0 +1,10 @@
+# Only needed if you deploy from the command line with wrangler instead of the
+# Cloudflare dashboard. Rename to wrangler.toml and paste your D1 database id.
+name = "w2-crm"
+pages_build_output_dir = "public"
+compatibility_date = "2026-11-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "w2-crm"
+database_id = "e509bbf1-c846-43a9-a56e-4cb15205f1c0"
