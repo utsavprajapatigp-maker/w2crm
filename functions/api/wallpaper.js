@@ -65,9 +65,12 @@ export async function onRequestGet({ request, env }) {
     regions: Object.values(regions).sort((a, b) => a.region.localeCompare(b.region)),
   };
 
-  if (String(env.WALLPAPER_SHOW_MONEY).toLowerCase() === "true" && env.ASSETS) {
+  if (String(env.WALLPAPER_SHOW_MONEY).toLowerCase() === "true") {
     try {
-      const snap = await (await env.ASSETS.fetch(new URL("/data.json", request.url))).json();
+      // the admin's latest monthly upload, else the figures that shipped with the site
+      let snap = {};
+      if (env.ASSETS) { try { snap = await (await env.ASSETS.fetch(new URL("/data.json", request.url))).json(); } catch { snap = {}; } }
+      for (const d of await listDocs(env.DB, "figures")) if (Array.isArray(d.data?.rows)) snap[d.id] = d.data.rows;
       let T = 0, A = 0;
       for (const t of snap.targets || []) { T += t.svcTarget + t.salesTarget; A += t.svcAch + t.svcBill + t.opex + t.capex; }
       out.money = {

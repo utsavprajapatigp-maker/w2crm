@@ -91,15 +91,15 @@
   };
 
   // ---- the logged-in person (name typed at login) ----
-  let me = null;
-  const myName = async () => {
-    if (me) return me;
-    try { me = (await req("GET", "/api/me")).name; } catch (e) { me = "Team"; }
-    return me;
-  };
+  // role: "admin" (master admin, changes everything) or "team" (views, adds follow-ups)
+  let meP = null;
+  const whoAmI = () => (meP = meP || req("GET", "/api/me").then((r) => r || { name: "Team", role: "team" }).catch(() => ({ name: "Team", role: "team" })));
+  const myName = async () => (await whoAmI()).name;
+  const isAdmin = async () => (await whoAmI()).role === "admin";
   const user = {
     id: myName, me: async () => ({ id: await myName(), name: await myName() }),
-    can: async () => true, canEdit: async () => true, isOwner: async () => false,
+    role: async () => (await whoAmI()).role,
+    can: async (what) => (what === "data.write" ? isAdmin() : true), canEdit: isAdmin, isOwner: isAdmin,
     profiles: async (ids) => Object.fromEntries((ids || []).map((i) => [i, { id: i, name: i }])),
   };
 
@@ -123,7 +123,7 @@
   // ---- header: who's logged in + log out ----
   document.addEventListener("DOMContentLoaded", async () => {
     const btn = document.getElementById("logoutBtn"), who = document.getElementById("whoAmI");
-    if (who) who.textContent = await myName();
+    if (who) { const m = await whoAmI(); who.textContent = m.name + (m.role === "admin" ? " · Admin" : ""); }
     if (btn) btn.addEventListener("click", async () => {
       try { await fetch("/api/logout", { method: "POST", credentials: "same-origin" }); } catch (e) {}
       location.href = "/login.html";

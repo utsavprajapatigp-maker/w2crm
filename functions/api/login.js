@@ -6,9 +6,13 @@ export async function onRequestPost({ request, env }) {
   try { body = await request.json(); } catch { return json({ error: "Bad request." }, 400); }
   const name = String(body.name || "").trim().replace(/\s+/g, " ").slice(0, 40);
   if (!name) return json({ error: "Please enter your name." }, 400);
-  if (!(await safeEqual(body.password || "", env.TEAM_PASSWORD))) {
+  const pw = String(body.password || "");
+  let role = null;
+  if (env.ADMIN_PASSWORD && (await safeEqual(pw, env.ADMIN_PASSWORD))) role = "admin";
+  else if (await safeEqual(pw, env.TEAM_PASSWORD)) role = "team";
+  if (!role) {
     await new Promise((r) => setTimeout(r, 800)); // slow down guessing
-    return json({ error: "Wrong team password." }, 401);
+    return json({ error: "Wrong password." }, 401);
   }
-  return json({ ok: true, name }, 200, { "Set-Cookie": await makeSessionCookie(env, name) });
+  return json({ ok: true, name, role }, 200, { "Set-Cookie": await makeSessionCookie(env, name, role) });
 }
