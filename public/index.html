@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>W2 Informatics CRM</title>
+<script src="platform.js"></script>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a working CRM for a service team - calm, exact, fast to scan.
+   IDEA: a medicine-box label - the install base as labelled compartments.
+   PICTURE: the working tables, boards and the SID form themselves.
+   COLOUR and TYPE: white, emerald #00a86b, pale pink #ffd6e0, black; night #04140d. Schibsted Grotesk.
+   LAYOUT: sticky label bar with tabs, one view at a time, drawer for record detail. */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#04140d);--ink:light-dark(#0b0b0b,#e8f3ee);--mute:light-dark(#5b6360,#93a89f);--line:light-dark(#e3e6e4,#1d3329);--soft:light-dark(#f4f7f5,#0a2018);--em:#00a86b;--em2:light-dark(#007a4e,#3fd69a);--pink:light-dark(#ffd6e0,#3a1d26);--pinkInk:light-dark(#8a1238,#ffb3c6);--warn:light-dark(#b45309,#fbbf24);--bad:light-dark(#c0263d,#ff7a8f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{margin:0;line-height:1.1;text-wrap:balance}h2{font-size:clamp(24px,3vw,34px);font-weight:800}h3{font-size:18px;font-weight:600}
+button,input,select,textarea{font:inherit;color:inherit}
+.btn{min-height:44px;padding:0 18px;border-radius:10px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-weight:600}
+.btn.pri{background:var(--em);border-color:var(--em);color:#fff}.btn.ghost{border-color:transparent;background:transparent}
+.btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible,tr:focus-visible{outline:3px solid var(--em);outline-offset:2px}
+.mute{color:var(--mute)}.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.chip{display:inline-block;padding:2px 9px;border-radius:99px;font-size:13px;font-weight:600;white-space:nowrap;background:var(--soft)}
+.c-AMC{background:color-mix(in srgb,var(--em) 18%,transparent);color:var(--em2)}.c-WAR{background:color-mix(in srgb,#2b7fff 18%,transparent);color:light-dark(#1f5fc2,#8db8ff)}
+.c-bad{background:var(--pink);color:var(--pinkInk)}.c-warn{background:color-mix(in srgb,#f59e0b 20%,transparent);color:var(--warn)}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0!important;padding:3px 0!important;padding-inline-start:8em!important;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<style>
+.top{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:2px solid var(--ink)}
+.brand{display:flex;align-items:center;gap:14px;padding:12px max(4vw,16px);flex-wrap:wrap}
+.mark{width:38px;height:38px;border-radius:9px;background:var(--em);display:grid;place-items:center;color:#fff;font-weight:800}
+.brand h1{font-size:20px;font-weight:800}.brand .sync{margin-inline-start:auto;font-size:13px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--mute);display:inline-block}.dot.on{background:var(--em)}
+nav{display:flex;gap:2px;padding:0 max(4vw,16px);overflow-x:auto}
+nav a{flex:none;padding:12px 14px;color:var(--mute);text-decoration:none;font-weight:600;border-bottom:3px solid transparent;white-space:nowrap}
+nav a[aria-current=page]{color:var(--ink);border-color:var(--em)}
+nav a.add{color:var(--em2)}
+main{max-width:1320px;margin:0 auto;padding:24px max(4vw,16px) 64px}
+.view{display:none}.view.on{display:block}
+.head{display:flex;align-items:end;gap:16px;flex-wrap:wrap;margin-bottom:18px}.head p{margin:4px 0 0}.head .act{margin-inline-start:auto;display:flex;gap:8px;flex-wrap:wrap}
+.banner{padding:12px 16px;border-radius:10px;background:var(--pink);color:var(--pinkInk);margin-bottom:16px;display:none}
+</style>
+<header class="top">
+  <div class="brand">
+    <div class="mark" aria-hidden="true">W2</div>
+    <h1>W2 Informatics CRM</h1>
+    <span class="mute" style="font-size:14px">Install base, renewals &amp; accounts</span>
+    <div class="sync"><span id="syncDot" class="dot"></span><span id="syncTxt" class="mute">Connecting…</span>
+      <button class="btn" id="exportBtn" type="button" hidden>Export to Excel</button><button class="btn" id="installBtn" type="button" hidden>Install desktop app</button><button class="btn pri" id="widgetBtn" type="button" hidden>Desktop widget</button><span class="mute" id="whoAmI"></span><button class="btn ghost" id="logoutBtn" type="button">Log out</button></div>
+  </div>
+  <nav aria-label="Sections">
+    <a href="#dashboard">Dashboard</a><a href="#install-base">Install base</a><a href="#accounts">Accounts</a>
+    <a href="#renewals">Renewals</a><a href="#follow-ups">Follow-ups</a><a href="#add-sid" class="add">+ Add SID</a>
+  </nav>
+</header>
+<main>
+<div class="banner" id="banner"></div>
+<div class="banner" id="seedBar" style="background:var(--soft);color:var(--ink);border:2px solid var(--em)"></div>
+
+<style>
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));border:2px solid var(--ink);border-radius:14px;overflow:hidden;margin-bottom:22px}
+.kpi{padding:16px 18px;border-inline-end:1px solid var(--line)}.kpi:last-child{border:0}
+.kpi b{display:block;font-size:clamp(26px,3vw,36px);font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}.kpi span{font-size:14px;color:var(--mute)}
+.kpi.hl{background:var(--em);color:#fff}.kpi.hl span{color:#e6fff4}.kpi.pk{background:var(--pink);color:var(--pinkInk)}.kpi.pk span{color:inherit}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr));gap:22px}
+.card{border:1px solid var(--line);border-radius:14px;padding:18px 20px}.card h3{margin-bottom:4px}.card .sub{font-size:14px;color:var(--mute);margin:0 0 14px}
+.bars{display:grid;gap:12px}.bar{display:grid;grid-template-columns:7.5em minmax(0,1fr) 5.5em;gap:10px;align-items:center;font-size:14px}
+.track{height:22px;background:var(--soft);border-radius:6px;position:relative;overflow:hidden;display:flex}
+.track i{display:block;height:100%}.track .tgt{position:absolute;inset-block:0;width:2px;background:var(--ink)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin-top:12px}.legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-inline-end:5px;vertical-align:-1px}
+.list{list-style:none;margin:0;padding:0}.list li{display:flex;gap:10px;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid var(--line);font-size:15px}
+.list li button{all:unset;cursor:pointer;font-weight:600}.list li button:hover{text-decoration:underline}
+</style>
+<section class="view" id="v-dashboard">
+  <div class="head"><div><h2 id="dashTitle">Dashboard</h2><p class="mute" id="dashSub"></p></div></div>
+  <div class="kpis" id="kpis"></div>
+  <div class="grid2">
+    <div class="card"><h3>Target vs achievement by region (₹ Cr)</h3><p class="sub">Service + Opex + Capex achievement against total target. Snapshot from the invoice report, 04.12.2026.</p><div class="bars" id="tgtBars"></div>
+      <div class="legend"><span><i style="background:var(--em)"></i>Service</span><span><i style="background:#7dd3b0"></i>Opex + Capex</span><span><i style="background:var(--ink);width:3px"></i>Target</span></div></div>
+    <div class="card"><h3>Contract status by region</h3><p class="sub">Live count of SIDs from the install base.</p><div class="bars" id="segBars"></div><div class="legend" id="segLegend"></div></div>
+    <div class="card"><h3>Renewals due in the next 90 days</h3><p class="sub">AMC end or warranty expiry, LIVE sites only.</p><ul class="list" id="dueList"></ul></div>
+    <div class="card"><h3>Outstanding receivables by ageing</h3><p class="sub">From the AR sheet, 04.12.2026.</p><div class="bars" id="arBars"></div></div>
+  </div>
+</section>
+
+<style>
+.filters{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.filters input,.filters select,.form input,.form select,.form textarea{min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-size:16px}
+.filters input[type=search]{flex:1 1 260px}.filters select{flex:0 1 170px}
+table.t{width:100%;border-collapse:collapse;font-size:15px}
+.t th{text-align:start;font-size:13px;color:var(--mute);font-weight:600;padding:8px 10px;border-bottom:2px solid var(--ink);white-space:nowrap;cursor:pointer;user-select:none}
+.t td{padding:10px;border-bottom:1px solid var(--line);vertical-align:top}.t tbody tr{cursor:pointer}.t tbody tr:hover{background:var(--soft)}
+.t td.acc{font-weight:600}.pager{display:flex;gap:10px;align-items:center;justify-content:end;margin-top:12px;font-size:14px}
+.empty{padding:40px;text-align:center;color:var(--mute)}
+</style>
+<section class="view" id="v-install-base">
+  <div class="head"><div><h2>Install base</h2><p class="mute" id="ibCount"></p></div><div class="act"><label class="btn" id="impLbl" style="display:inline-grid;place-items:center">Import from Excel<input type="file" id="impFile" accept=".xlsx,.xls,.csv" hidden></label><a class="btn pri" href="#add-sid" style="display:inline-grid;place-items:center;text-decoration:none">+ Add SID</a></div></div>
+  <div class="filters">
+    <input type="search" id="q" placeholder="Search SID, account, licence, site ID, engineer…" aria-label="Search install base">
+    <select id="fRegion" aria-label="Region"></select><select id="fProduct" aria-label="Product"></select>
+    <select id="fSeg" aria-label="Contract status"></select><select id="fStatus" aria-label="Install base status"></select>
+  </div>
+  <div class="scroll"><table class="t stack" id="ibTable"><thead><tr>
+    <th data-k="sid">SID</th><th data-k="account">Account</th><th data-k="region">Region</th><th data-k="product">Product</th>
+    <th data-k="segment">Contract</th><th data-k="ibStatus">Status</th><th data-k="expiry">Expiry</th><th data-k="engineer">Engineer</th>
+  </tr></thead><tbody></tbody></table></div>
+  <div class="pager"><span id="pgInfo" class="mute"></span><button class="btn" id="pgPrev" type="button">Previous</button><button class="btn" id="pgNext" type="button">Next</button></div>
+</section>
+
+<section class="view" id="v-accounts">
+  <div class="head"><div><h2>Accounts</h2><p class="mute">Every customer with their SIDs, revenue, receivables and next renewal in one row.</p></div></div>
+  <div class="filters"><input type="search" id="aq" placeholder="Search account or site ID…" aria-label="Search accounts"><select id="aRegion" aria-label="Region"></select>
+    <select id="aSort" aria-label="Sort"><option value="sids">Most SIDs</option><option value="rev">Highest revenue FY26-27</option><option value="ar">Highest outstanding</option><option value="due">Next renewal</option><option value="name">Name A–Z</option></select></div>
+  <div class="scroll"><table class="t stack" id="accTable"><thead><tr><th>Account</th><th>Region</th><th class="num">SIDs</th><th>Products</th><th class="num">Revenue FY26-27</th><th class="num">Outstanding</th><th>Next renewal</th></tr></thead><tbody></tbody></table></div>
+</section>
+
+<style>
+.board{display:grid;grid-template-columns:repeat(4,minmax(240px,1fr));gap:14px;overflow-x:auto;padding-bottom:6px}
+.col{background:var(--soft);border-radius:14px;padding:12px;min-height:200px}.col h3{font-size:15px;display:flex;justify-content:space-between;margin:2px 4px 10px}
+.col.od{background:var(--pink)}.col.od h3{color:var(--pinkInk)}
+.rc{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px;cursor:pointer;font-size:14px}
+.rc b{display:block;font-size:15px}.rc .meta{display:flex;justify-content:space-between;gap:8px;margin-top:6px;color:var(--mute);flex-wrap:wrap}
+</style>
+<section class="view" id="v-renewals">
+  <div class="head"><div><h2>Renewal pipeline</h2><p class="mute">LIVE SIDs grouped by when their AMC or warranty ends. Click a card to log a follow-up or update the contract.</p></div>
+    <div class="act"><select id="rRegion" class="btn" aria-label="Region"></select></div></div>
+  <div class="board" id="board"></div>
+</section>
+
+<section class="view" id="v-follow-ups">
+  <div class="head"><div><h2>Follow-ups</h2><p class="mute">Calls, visits and renewal chases logged against accounts and SIDs.</p></div>
+    <div class="act"><select id="fuShow" class="btn" aria-label="Show"><option value="open">Open</option><option value="done">Done</option><option value="all">All</option></select></div></div>
+  <div class="scroll"><table class="t stack" id="fuTable"><thead><tr><th>Due</th><th>Account</th><th>SID</th><th>Type</th><th>Note</th><th>By</th><th></th></tr></thead><tbody></tbody></table></div>
+</section>
+
+<style>
+.form{max-width:980px}.form fieldset{border:1px solid var(--line);border-radius:14px;padding:16px 18px 18px;margin:0 0 16px}
+.form legend{font-weight:800;padding:0 6px}.fg{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px 14px}
+.form label{display:grid;gap:4px;font-size:14px;font-weight:600}.form label small{font-weight:400;color:var(--mute)}
+.form .req::after{content:" *";color:var(--bad)}.form .wide{grid-column:1/-1}.form textarea{min-height:70px}
+.hint{font-size:13px;font-weight:500;min-height:1.2em}.hint.bad{color:var(--bad)}.hint.ok{color:var(--em2)}
+.formbar{position:sticky;bottom:0;background:var(--bg);border-top:2px solid var(--ink);padding:12px 0;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.chk{display:flex!important;grid-template-columns:none!important;gap:8px!important;align-items:center;font-weight:500!important}.chk input{min-height:auto;width:20px;height:20px}
+</style>
+<section class="view" id="v-add-sid">
+  <div class="head"><div><h2 id="formTitle">Add a SID</h2><p class="mute">Saves straight into the shared install base. Pick an existing account and its site details fill in for you.</p></div></div>
+  <form class="form" id="sidForm" novalidate autocomplete="off">
+    <fieldset><legend>Identity</legend><div class="fg">
+      <label><span class="req">SID</span><input name="sid" id="fSid" placeholder="S0001/31234"><span class="hint" id="sidHint"></span></label>
+      <label class="chk"><input type="checkbox" id="noSid"> SID not assigned yet (pending installation)</label>
+      <label class="wide"><span class="req">Account</span><input name="account" list="dlAccount" placeholder="Start typing an account name"><span class="hint" id="accHint"></span></label>
+      <label>Site ID / SAC code<input name="siteId" placeholder="SAC12345"></label><label>Synonyms<input name="synonyms"></label>
+      <label><span class="req">Zone</span><select name="zone"></select></label><label><span class="req">Region</span><select name="region"></select></label>
+      <label>Location<input name="location" list="dlLocation"></label><label>Site<input name="site"></label>
+    </div></fieldset>
+    <fieldset><legend>Ownership</legend><div class="fg">
+      <label>Inf (service owner)<input name="inf" list="dlPeople"></label><label>INF Engineer<input name="engineer" list="dlPeople"></label>
+      <label>Group leader<input name="gl" list="dlGl"></label><label>Team leader<input name="tl" list="dlTl"></label>
+      <label>Strategy<select name="strategy"></select></label><label>Industry<select name="industry"></select></label>
+    </div></fieldset>
+    <fieldset><legend>Product &amp; licence</legend><div class="fg">
+      <label><span class="req">Product</span><select name="product"></select></label><label>Licence No<input name="license" placeholder="L58135…"></label>
+      <label>Type of sales<select name="typeOfSales"></select></label><label>Version No.<input name="version"></label>
+      <label>No. of instruments<input name="instruments" type="number" min="0" inputmode="numeric"></label>
+      <label>LIMS<select name="lims"></select></label><label>Parallel network<select name="parallelNet"></select></label>
+      <label>MDR<select name="mdr"></select></label><label>ReportSet<select name="reportSet"></select></label><label>eSign<select name="esign"></select></label>
+    </div></fieldset>
+    <fieldset><legend>Dates &amp; contract</legend><div class="fg">
+      <label>Install date<input name="installDate" type="date"></label><label>Warranty expiry<input name="warrantyEnd" type="date"><small>Auto: install date + 12 months</small></label>
+      <label>AMC start<input name="amcStart" type="date"></label><label>No. of months<input name="months" type="number" min="1" inputmode="numeric"></label>
+      <label>AMC end<input name="amcEnd" type="date"><small>Auto: start + months</small></label><label>FY<input name="fy" placeholder="FY 26-27"></label>
+      <label><span class="req">Contract status</span><select name="segment"></select></label><label><span class="req">Install base status</span><select name="ibStatus"></select></label>
+      <label>Active<select name="active"></select></label><label>Status<select name="status"></select></label>
+      <label class="wide">Contract remarks<input name="contractRemarks"></label>
+    </div></fieldset>
+    <fieldset><legend>Software PO &amp; invoice</legend><div class="fg">
+      <label>SW invoice No<input name="swInvNo"></label><label>SW invoice date<input name="swInvDate" type="date"></label>
+      <label>SW PO No<input name="swPoNo"></label><label>SW PO date<input name="swPoDate" type="date"></label>
+      <label class="wide">Pending installation remarks<textarea name="pendingRemarks"></textarea></label>
+      <label class="wide">Removed remarks<input name="removedRemarks"></label>
+    </div></fieldset>
+    <div class="formbar"><button class="btn pri" type="submit" id="saveBtn">Save SID</button><button class="btn" type="button" id="saveNew">Save &amp; add another</button>
+      <button class="btn ghost" type="button" id="resetBtn">Clear</button><span class="hint" id="formMsg" role="status"></span></div>
+  </form>
+  <datalist id="dlAccount"></datalist><datalist id="dlLocation"></datalist><datalist id="dlPeople"></datalist><datalist id="dlGl"></datalist><datalist id="dlTl"></datalist>
+</section>
+</main>
+
+<style>
+.scrim{position:fixed;inset:0;background:rgb(0 0 0/.35);z-index:40;display:none}.scrim.on{display:block}
+.drawer{position:fixed;inset-block:0;inset-inline-end:0;width:min(640px,100%);background:var(--bg);z-index:41;transform:translateX(100%);transition:transform .2s;display:flex;flex-direction:column;border-inline-start:2px solid var(--ink)}
+.drawer.on{transform:none}.dh{padding:16px 20px;border-bottom:1px solid var(--line);display:flex;gap:10px;align-items:start}.dh h3{font-size:22px;font-weight:800}
+.db{padding:16px 20px;overflow-y:auto;flex:1}.dl{display:grid;grid-template-columns:11em minmax(0,1fr);gap:6px 12px;font-size:15px;margin:0 0 18px}.dl dt{color:var(--mute)}.dl dd{margin:0;overflow-wrap:anywhere}
+.db h4{margin:18px 0 8px;font-size:15px;border-bottom:2px solid var(--ink);padding-bottom:4px}
+.note{display:grid;gap:8px;margin-top:8px}.note .row{display:flex;gap:8px;flex-wrap:wrap}.note select,.note input,.note textarea{min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-size:16px}
+.note textarea{min-height:60px}.confirm{background:var(--pink);color:var(--pinkInk);border-radius:10px;padding:10px 12px;display:none;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}
+</style>
+
+<style>
+body.widget .top,body.widget main{display:none}
+#widget{display:none;height:100vh;flex-direction:column;background:var(--bg);overflow:hidden}
+body.widget #widget{display:flex}
+.wh{display:flex;align-items:center;gap:10px;padding:12px 14px;background:var(--em);color:#fff;app-region:drag;-webkit-app-region:drag;user-select:none}
+.wh b{font-size:16px;font-weight:800;flex:1}.wh .mark{width:28px;height:28px;border-radius:7px;background:#fff;color:var(--em);font-size:13px}
+.wh button{app-region:no-drag;-webkit-app-region:no-drag;min-height:32px;padding:0 10px;border-radius:8px;border:1px solid rgb(255 255 255/.5);background:transparent;color:#fff;font-weight:600;cursor:pointer;font-size:13px}
+.wb{flex:1;overflow-y:auto;padding:12px 14px 6px}
+.wk{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:2px solid var(--ink);border-radius:12px;overflow:hidden;margin-bottom:12px}
+.wk div{padding:8px 10px;border-inline-end:1px solid var(--line);border-bottom:1px solid var(--line)}.wk div:nth-child(3n){border-inline-end:0}.wk div:nth-child(n+4){border-bottom:0}
+.wk b{display:block;font-size:22px;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}.wk span{font-size:12px;color:var(--mute);line-height:1.25;display:block}
+.wk .pk{background:var(--pink);color:var(--pinkInk)}.wk .pk span{color:inherit}
+.wt{font-size:13px;font-weight:700;margin:12px 0 6px;display:flex;justify-content:space-between}.wt span{color:var(--mute);font-weight:500}
+.wprog{height:12px;border-radius:6px;background:var(--soft);overflow:hidden}.wprog i{display:block;height:100%;background:var(--em)}
+.wl{list-style:none;margin:0;padding:0}.wl li{display:flex;gap:8px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line);font-size:13px;cursor:pointer}
+.wl li:hover{background:var(--soft)}.wl li .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}.wl li .s{color:var(--mute);font-size:12px;white-space:nowrap}
+.wf{padding:6px 14px 10px;font-size:12px;color:var(--mute);display:flex;gap:6px;align-items:center}
+</style>
+<section id="widget" aria-label="W2 CRM desktop widget">
+  <div class="wh"><div class="mark" aria-hidden="true">W2</div><b>W2 CRM</b><button type="button" id="wFull" title="Open the full CRM">Full CRM</button></div>
+  <div class="wb">
+    <div class="wk" id="wKpis"></div>
+    <div class="wt">FY26-27 achievement <span id="wPct"></span></div><div class="wprog"><i id="wBar" style="width:0"></i></div>
+    <div class="wt">Renewals due in 30 days <span id="wDueN"></span></div><ul class="wl" id="wDue"></ul>
+    <div class="wt">Lapsed, still LIVE <span id="wLapN"></span></div><ul class="wl" id="wLap"></ul>
+    <div class="wt">Open follow-ups <span id="wFuN"></span></div><ul class="wl" id="wFu"></ul>
+  </div>
+  <div class="wf"><span id="wDot" class="dot"></span><span id="wSync">Connecting…</span></div>
+</section>
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" aria-modal="true" role="dialog" aria-labelledby="dTitle">
+  <div class="dh"><div style="flex:1"><h3 id="dTitle"></h3><div class="mute" id="dSub"></div></div><div id="dAct" style="display:flex;gap:6px;flex-wrap:wrap"></div><button class="btn ghost" id="dClose" type="button" aria-label="Close">✕</button></div>
+  <div class="db" id="dBody"></div>
+</aside>
+
+<script>
+{
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const S={sids:new Map(),acts:[],snap:null,db:null,user:null,me:null,canWrite:true,names:{},page:0,sort:{k:'account',d:1},editId:null};
+const FIELDS=[["zone","Zone"],["region","Region"],["sid","SID"],["inf","Inf"],["location","Location"],["gl","Group Leader"],["tl","Team Leader"],["account","Account"],["synonyms","Synonyms"],["siteId","Site ID"],["strategy","Strategy"],["site","Site"],["industry","Industry"],["product","Product"],["license","License No"],["typeOfSales","Type of Sales"],["installDate","Install Date"],["warrantyEnd","Warranty Expiry Date"],["amcStart","AMC Start Date"],["amcEnd","AMC End Date"],["fy","FY"],["months","No. of Months"],["contractRemarks","CONTRACT REMARKS"],["segment","Segment (Contract Status)"],["ibStatus","INSTALL BASE STATUS"],["removedRemarks","Removed Remarks"],["engineer","INF Engineer"],["status","Status"],["swInvNo","SW Invoice No"],["swInvDate","SW Invoice Date"],["swPoNo","SW PO NO"],["swPoDate","SW PO Date"],["active","Active"],["pendingRemarks","Pending Installation REMARKS"],["version","Version No."],["instruments","No. of instruments"],["lims","Lims"],["parallelNet","Parallel Network"],["mdr","MDR (Yes/No)"],["reportSet","ReportSet (Yes/No)"],["esign","eSign (Yes/No)"]];
+const LBL=Object.fromEntries(FIELDS);
+const DEF={zone:["W2-NG","W2-SG"],region:["W2-MP","W2-NG","W2-SG-ANK","W2-SG-BDR","W2-SG-SRT","W2-SG-VAP"],product:["iPkg","CS","Full CS","LabSolution CS","Lab Solutions"],segment:["AMC","AMC Renewal","AMC Past Contract","WAR","WAR Expiry","Un Touched","Pending Installation","Removed"],ibStatus:["LIVE","Pending Installation","Moved to other network","Plant Shutdown","Toshvin Server"],active:["Yes","No"],status:["Open","Close"],lims:["Yes","No"],parallelNet:["Yes","No"],mdr:["Yes","No"],reportSet:["Yes","No"],esign:["Yes","No"],strategy:[],industry:[],typeOfSales:[]};
+const REQ=["account","zone","region","product","segment","ibStatus"];
+const SEGC={"AMC":"#00a86b","AMC Renewal":"#5fd3a4","AMC Past Contract":"#b8e9d4","WAR":"#2b7fff","WAR Expiry":"#a9c8ff","Un Touched":"#ffb3c6","Pending Installation":"#f59e0b","Removed":"#8a8f8d"};
+
+/* dates & numbers */
+const today=()=>{const d=new Date();d.setHours(0,0,0,0);return d};
+const pd=s=>{if(!s)return null;const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(s);return m?new Date(+m[1],m[2]-1,+m[3]):null};
+const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const fd=s=>{const d=pd(s);return d?d.toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'}):''};
+const days=s=>{const d=pd(s);return d?Math.round((d-today())/864e5):null};
+const inr=n=>{n=+n||0;if(Math.abs(n)>=1e7)return'₹'+(n/1e7).toFixed(2)+' Cr';if(Math.abs(n)>=1e5)return'₹'+(n/1e5).toFixed(1)+' L';return'₹'+Math.round(n).toLocaleString('en-IN')};
+const norm=s=>String(s||'').toLowerCase().replace(/\b(pvt|private|ltd|limited|llp|the|co|company|india|inc)\b/g,'').replace(/[^a-z0-9]/g,'');
+const expiryOf=r=>/^WAR/.test(r.segment||'')?(r.warrantyEnd||r.amcEnd):(r.amcEnd||r.warrantyEnd);
+const segChip=s=>s?`<span class="chip ${/^AMC/.test(s)?'c-AMC':/^WAR/.test(s)?'c-WAR':s==='Removed'||s==='Un Touched'?'c-bad':''}">${esc(s)}</span>`:'';
+const expChip=s=>{const n=days(s);if(n==null)return'<span class="mute">—</span>';const c=n<0?'c-bad':n<=60?'c-warn':'';return`<span class="chip ${c}">${esc(fd(s))}</span>`};
+const docId=sid=>String(sid).trim().replace(/[^A-Za-z0-9_\-.~:@+]/g,'-');
+const uniq=(arr)=>[...new Set(arr.filter(v=>v!=null&&v!==''))].sort((a,b)=>String(a).localeCompare(String(b)));
+const rows=()=>[...S.sids.values()];
+function status(t,on){$('#syncTxt').textContent=t;$('#syncDot').classList.toggle('on',!!on);$('#wSync').textContent=t+' · '+new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'});$('#wDot').classList.toggle('on',!!on)}
+function banner(t){const b=$('#banner');b.textContent=t||'';b.style.display=t?'block':'none'}
+
+/* ---------- linking snapshot data to accounts ---------- */
+let NS=new Map();
+function acctKey(r){const s=r.siteId||NS.get(norm(r.account));return s?String(s).toUpperCase():'N:'+norm(r.account)}
+function buildAccounts(){
+  NS=new Map();for(const r of rows())if(r.siteId&&!NS.has(norm(r.account)))NS.set(norm(r.account),r.siteId);
+  const A=new Map(), bySac=new Map(), byName=new Map();
+  for(const r of rows()){const k=acctKey(r);if(!A.has(k))A.set(k,{key:k,name:r.account,siteId:r.siteId||NS.get(norm(r.account)),regions:new Set(),products:new Set(),sids:[],inv:[],po:[],ar:[],rev:0,out:0,due:null});
+    const a=A.get(k);a.sids.push(r);if(r.region)a.regions.add(r.region);if(r.product)a.products.add(r.product);
+    if(r.siteId)bySac.set(String(r.siteId).toUpperCase(),a);byName.set(norm(r.account),a);
+    if(r.ibStatus==='LIVE'){const e=expiryOf(r),n=days(e);if(n!=null&&n>=-30&&(a.due==null||e<a.due))a.due=e}}
+  const find=(sac,name)=>bySac.get(String(sac||'').toUpperCase())||byName.get(norm(name));
+  const sn=S.snap||{};
+  for(const i of sn.invoices||[]){const a=find(i.sac,i.account);if(a){a.inv.push(i);a.rev+=+i.revenue||0}}
+  for(const p of sn.amcPo||[]){const a=find(p.sac,p.account);if(a)a.po.push(p)}
+  for(const x of sn.ar||[]){const a=find(null,x.account);if(a){a.ar.push(x);a.out+=+x.outstanding||0}}
+  return A;
+}
+
+/* ---------- dashboard ---------- */
+function renderDash(){
+  const R=rows(), sn=S.snap;
+  const live=R.filter(r=>r.ibStatus==='LIVE').length, amc=R.filter(r=>/^AMC$|AMC Renewal/.test(r.segment||'')).length;
+  const due90=R.filter(r=>{const n=days(expiryOf(r));return r.ibStatus==='LIVE'&&n!=null&&n>=0&&n<=90});
+  const overdue=R.filter(r=>{const n=days(expiryOf(r));return r.ibStatus==='LIVE'&&n!=null&&n<0&&/AMC|WAR/.test(r.segment||'')&&r.segment!=='AMC Past Contract'}).length;
+  const ar=(sn?.ar||[]).reduce((s,x)=>s+(+x.outstanding||0),0);
+  let T=0,A=0;for(const t of sn?.targets||[]){T+=t.svcTarget+t.salesTarget;A+=t.svcAch+t.svcBill+t.opex+t.capex}
+  const pct=T?Math.round(A/T*100):0;
+  $('#dashTitle').textContent=sn?`FY26-27 at ${pct}% of target — ₹${(T-A).toFixed(2)} Cr still to close`:'Dashboard';
+  $('#dashSub').textContent=`${R.length} SIDs across ${new Set(R.map(acctKey)).size} accounts · targets and AR as of ${fd(sn?.asOf)}`;
+  $('#kpis').innerHTML=[['hl',R.length,'SIDs in install base'],['',live,'LIVE installations'],['',amc,'Under AMC'],['',due90.length,'Renewals due ≤ 90 days'],['pk',overdue,'Contracts lapsed, still LIVE'],['',inr(ar),'Receivables outstanding']]
+    .map(([c,v,l])=>`<div class="kpi ${c}"><b>${esc(v)}</b><span>${esc(l)}</span></div>`).join('');
+  const mx=Math.max(...(sn?.targets||[]).map(t=>Math.max(t.svcTarget+t.salesTarget,t.svcAch+t.opex+t.capex)),0.01);
+  $('#tgtBars').innerHTML=(sn?.targets||[]).map(t=>{const tg=t.svcTarget+t.salesTarget,sv=t.svcAch+t.svcBill,ox=t.opex+t.capex,p=tg?Math.round((sv+ox)/tg*100):0;
+    return`<div class="bar" title="Target ${tg.toFixed(2)} Cr · achieved ${(sv+ox).toFixed(2)} Cr"><span>${esc(t.region)}</span><div class="track"><i style="width:${sv/mx*100}%;background:var(--em)"></i><i style="width:${ox/mx*100}%;background:#7dd3b0"></i><span class="tgt" style="left:${tg/mx*100}%"></span></div><span class="num">${(sv+ox).toFixed(2)} · ${p}%</span></div>`}).join('');
+  const regs=uniq(R.map(r=>r.region)), segs=Object.keys(SEGC).filter(s=>R.some(r=>r.segment===s));
+  const mxr=Math.max(1,...regs.map(g=>R.filter(r=>r.region===g).length));
+  $('#segBars').innerHTML=regs.map(g=>{const rr=R.filter(r=>r.region===g);return`<div class="bar"><span>${esc(g)}</span><div class="track" style="width:${rr.length/mxr*100}%">${segs.map(s=>{const n=rr.filter(r=>r.segment===s).length;return n?`<i title="${esc(s)}: ${n}" style="width:${n/rr.length*100}%;background:${SEGC[s]}"></i>`:''}).join('')}</div><span class="num">${rr.length}</span></div>`}).join('');
+  $('#segLegend').innerHTML=segs.map(s=>`<span><i style="background:${SEGC[s]}"></i>${esc(s)} ${R.filter(r=>r.segment===s).length}</span>`).join('');
+  const dl=due90.sort((a,b)=>expiryOf(a).localeCompare(expiryOf(b))).slice(0,9);
+  $('#dueList').innerHTML=dl.length?dl.map(r=>`<li><button data-sid="${esc(r._id)}">${esc(r.account)}</button><span class="mute" style="flex:1;font-size:13px">${esc(r.sid||'')} · ${esc(r.segment||'')}</span>${expChip(expiryOf(r))}</li>`).join(''):'<li class="mute">Nothing due in the next 90 days.</li>';
+  const ages=['> 200 days','> 180 days','> 120 days','91 - 120 days','61 - 90 days','31 - 60 days','1 - 30 days','Not Due'];
+  const agg={};for(const x of sn?.ar||[]){const k=x.ageing||'Not Due';agg[k]=(agg[k]||0)+(+x.outstanding||0)}
+  const keys=[...ages.filter(a=>agg[a]),...Object.keys(agg).filter(k=>!ages.includes(k))],mxa=Math.max(1,...Object.values(agg));
+  $('#arBars').innerHTML=keys.map(k=>`<div class="bar"><span>${esc(k)}</span><div class="track"><i style="width:${agg[k]/mxa*100}%;background:${/1[28]0|200/.test(k)?'var(--bad)':'var(--em)'}"></i></div><span class="num">${inr(agg[k])}</span></div>`).join('')||'<p class="mute">No receivables.</p>';
+}
+
+/* ---------- install base table ---------- */
+function fillSelect(el,label,vals,keep){const cur=keep??el.value;el.innerHTML=`<option value="">${esc(label)}</option>`+vals.map(v=>`<option>${esc(v)}</option>`).join('');if(vals.includes(cur))el.value=cur}
+function renderIB(){
+  const R=rows(),q=$('#q').value.trim().toLowerCase();
+  fillSelect($('#fRegion'),'All regions',uniq(R.map(r=>r.region)));fillSelect($('#fProduct'),'All products',uniq(R.map(r=>r.product)));
+  fillSelect($('#fSeg'),'All contract status',uniq(R.map(r=>r.segment)));fillSelect($('#fStatus'),'All install status',uniq(R.map(r=>r.ibStatus)));
+  const f={region:$('#fRegion').value,product:$('#fProduct').value,segment:$('#fSeg').value,ibStatus:$('#fStatus').value};
+  let L=R.filter(r=>Object.entries(f).every(([k,v])=>!v||r[k]===v)&&(!q||[r.sid,r.account,r.synonyms,r.license,r.siteId,r.engineer,r.inf,r.location].some(x=>String(x||'').toLowerCase().includes(q))));
+  const {k,d}=S.sort;L.sort((a,b)=>String((k==='expiry'?expiryOf(a):a[k])||'~').localeCompare(String((k==='expiry'?expiryOf(b):b[k])||'~'),undefined,{numeric:true})*d);
+  const per=50,pages=Math.max(1,Math.ceil(L.length/per));S.page=Math.min(S.page,pages-1);
+  const P=L.slice(S.page*per,S.page*per+per);
+  $('#ibCount').textContent=`${L.length} of ${R.length} SIDs`;
+  $$('#ibTable th').forEach(th=>th.textContent=th.textContent.replace(/ [▲▼]$/,'')+(th.dataset.k===k?(d>0?' ▲':' ▼'):''));
+  $('#ibTable tbody').innerHTML=P.length?P.map(r=>`<tr tabindex="0" data-sid="${esc(r._id)}"><td>${r.sid?esc(r.sid):'<span class="chip c-warn">Not assigned</span>'}</td><td class="acc">${esc(r.account)}</td><td>${esc(r.region)}</td><td>${esc(r.product)}</td><td>${segChip(r.segment)}</td><td>${r.ibStatus==='LIVE'?'LIVE':`<span class="chip c-warn">${esc(r.ibStatus||'—')}</span>`}</td><td>${expChip(expiryOf(r))}</td><td>${esc(r.engineer||r.inf||'')}</td></tr>`).join(''):`<tr><td colspan="8" class="empty">${R.length?'No SIDs match these filters.':'The install base is empty. Add the first SID with “+ Add SID”.'}</td></tr>`;
+  $('#pgInfo').textContent=`Page ${S.page+1} of ${pages}`;$('#pgPrev').disabled=S.page===0;$('#pgNext').disabled=S.page>=pages-1;
+}
+
+/* ---------- accounts ---------- */
+function renderAcc(){
+  const A=[...buildAccounts().values()],q=$('#aq').value.trim().toLowerCase();
+  fillSelect($('#aRegion'),'All regions',uniq(rows().map(r=>r.region)));const rg=$('#aRegion').value,so=$('#aSort').value;
+  let L=A.filter(a=>(!rg||a.regions.has(rg))&&(!q||(a.name+' '+(a.siteId||'')).toLowerCase().includes(q)));
+  const cmp={sids:(a,b)=>b.sids.length-a.sids.length,rev:(a,b)=>b.rev-a.rev,ar:(a,b)=>b.out-a.out,due:(a,b)=>(a.due||'9').localeCompare(b.due||'9'),name:(a,b)=>a.name.localeCompare(b.name)};
+  L.sort(cmp[so]);
+  $('#accTable tbody').innerHTML=L.map(a=>`<tr tabindex="0" data-acc="${esc(a.key)}"><td class="acc">${esc(a.name)}<div class="mute" style="font-size:13px;font-weight:400">${esc(a.siteId||'')}</div></td><td>${esc([...a.regions].join(', '))}</td><td class="num">${a.sids.length}</td><td>${esc([...a.products].join(', '))}</td><td class="num">${a.rev?inr(a.rev):'—'}</td><td class="num">${a.out?`<span class="chip c-bad">${inr(a.out)}</span>`:'—'}</td><td>${a.due?expChip(a.due):'<span class="mute">—</span>'}</td></tr>`).join('')||'<tr><td colspan="7" class="empty">No accounts match.</td></tr>';
+}
+
+/* ---------- renewals board ---------- */
+function renderBoard(){
+  const R=rows().filter(r=>r.ibStatus==='LIVE');fillSelect($('#rRegion'),'All regions',uniq(R.map(r=>r.region)));const rg=$('#rRegion').value;
+  const cols=[['od','Lapsed (last 180 days)',n=>n<0&&n>=-180],['','Due in 0–30 days',n=>n>=0&&n<=30],['','31–60 days',n=>n>30&&n<=60],['','61–90 days',n=>n>60&&n<=90]];
+  const L=R.filter(r=>!rg||r.region===rg).map(r=>({r,e:expiryOf(r),n:days(expiryOf(r))})).filter(x=>x.n!=null&&x.r.segment!=='Removed').sort((a,b)=>a.e.localeCompare(b.e));
+  const openBy={};for(const a of S.acts)if(!a.done&&a.sidId)openBy[a.sidId]=(openBy[a.sidId]||0)+1;
+  $('#board').innerHTML=cols.map(([c,t,fn])=>{const xs=L.filter(x=>fn(x.n));return`<div class="col ${c}"><h3><span>${t}</span><span>${xs.length}</span></h3>${xs.map(({r,e,n})=>`<div class="rc" tabindex="0" data-sid="${esc(r._id)}"><b>${esc(r.account)}</b><span class="mute">${esc(r.sid||'No SID')} · ${esc(r.product||'')}</span><div class="meta"><span>${segChip(r.segment)}</span><span>${esc(fd(e))} (${n<0?-n+'d ago':'in '+n+'d'})</span></div>${openBy[r._id]?`<div class="meta"><span class="chip c-warn">${openBy[r._id]} open follow-up</span></div>`:''}</div>`).join('')||'<p class="mute" style="font-size:14px;margin:4px">None</p>'}</div>`}).join('');
+}
+
+/* ---------- follow-ups ---------- */
+async function names(ids){if(!S.user)return;ids=ids.filter(i=>i&&!(i in S.names));if(!ids.length)return;try{const p=await S.user.profiles(ids);for(const i of ids)S.names[i]=p?.[i]?.name||''}catch(e){}}
+function renderFU(){
+  const sh=$('#fuShow').value;let L=S.acts.filter(a=>sh==='all'||(sh==='done')===!!a.done).sort((a,b)=>(a.due||a.at||'').localeCompare(b.due||b.at||'')*(sh==='done'?-1:1));
+  names(uniq(L.map(a=>a.by))).then(()=>{$$('#fuTable [data-by]').forEach(el=>el.textContent=S.names[el.dataset.by]||'Someone')});
+  $('#fuTable tbody').innerHTML=L.map(a=>{const n=days(a.due);return`<tr data-act="${esc(a._id)}"><td>${a.due?`<span class="chip ${!a.done&&n<0?'c-bad':!a.done&&n<=3?'c-warn':''}">${esc(fd(a.due))}</span>`:'<span class="mute">—</span>'}</td><td class="acc">${esc(a.account)}</td><td>${esc(a.sid||'')}</td><td>${esc(a.type)}</td><td>${esc(a.text)}</td><td data-by="${esc(a.by||'')}">${esc(S.names[a.by]||'')}</td><td><button class="btn" type="button" data-toggle="${esc(a._id)}">${a.done?'Reopen':'Mark done'}</button></td></tr>`}).join('')||`<tr><td colspan="7" class="empty">${sh==='open'?'No open follow-ups. Log one from any SID, account or renewal card.':'Nothing here yet.'}</td></tr>`;
+}
+
+/* ---------- drawer ---------- */
+function openDrawer(){$('#drawer').classList.add('on');$('#scrim').classList.add('on');$('#dClose').focus()}
+function closeDrawer(){$('#drawer').classList.remove('on');$('#scrim').classList.remove('on');S.open=null}
+function actsHtml(filter,ctx){
+  const L=S.acts.filter(filter).sort((a,b)=>(b.at||'').localeCompare(a.at||''));
+  names(uniq(L.map(a=>a.by))).then(()=>$$('#dBody [data-by]').forEach(el=>el.textContent=S.names[el.dataset.by]||'Someone'));
+  return`<h4>Follow-ups &amp; notes</h4><ul class="list">${L.map(a=>`<li><span style="flex:1"><b>${esc(a.type)}</b> — ${esc(a.text)}<br><span class="mute" style="font-size:13px">${a.due?'Due '+esc(fd(a.due))+' · ':''}<span data-by="${esc(a.by||'')}">${esc(S.names[a.by]||'')}</span> · ${esc(fd((a.at||'').slice(0,10)))}</span></span><button class="btn" type="button" data-toggle="${esc(a._id)}">${a.done?'Reopen':'Done'}</button></li>`).join('')||'<li class="mute">Nothing logged yet.</li>'}</ul>
+  ${S.canWrite?`<form class="note" id="noteForm" data-ctx="${esc(JSON.stringify(ctx))}"><div class="row"><select name="type" aria-label="Type"><option>Call</option><option>Visit</option><option>Renewal follow-up</option><option>Payment follow-up</option><option>Installation</option><option>Note</option></select><input type="date" name="due" aria-label="Due date"></div><textarea name="text" placeholder="What happened / what's next?" aria-label="Note" required></textarea><div class="row"><button class="btn pri" type="submit">Log follow-up</button><span class="hint" id="noteMsg"></span></div></form>`:''}`;
+}
+function showSid(id){
+  const r=S.sids.get(id);if(!r)return;S.open={sid:id};
+  $('#dTitle').textContent=r.account||'';$('#dSub').innerHTML=`${esc(r.sid||'SID not assigned')} · ${esc(r.region||'')} · ${segChip(r.segment)}`;
+  $('#dAct').innerHTML=S.canWrite?`<button class="btn pri" type="button" id="dEdit">Edit</button><button class="btn" type="button" id="dDel">Delete</button>`:'';
+  const dl=FIELDS.filter(([k])=>r[k]!=null&&r[k]!==''&&!['account','region'].includes(k)).map(([k,l])=>`<dt>${esc(l)}</dt><dd>${/Date|End|Start/.test(k)?esc(fd(r[k])):esc(r[k])}</dd>`).join('');
+  const eq=r.equipment?Object.entries(r.equipment).map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join(''):'';
+  $('#dBody').innerHTML=`<div class="confirm" id="delBox"><span style="flex:1">Delete this SID from the install base? This can't be undone.</span><button class="btn" type="button" id="delYes">Delete</button><button class="btn ghost" type="button" id="delNo">Keep</button></div>
+  <dl class="dl">${dl}</dl>${eq?`<h4>Instruments</h4><dl class="dl">${eq}</dl>`:''}${r.updatedAt?`<p class="mute" style="font-size:13px">Last changed ${esc(fd(r.updatedAt.slice(0,10)))}${r.updatedBy?` by <span data-by="${esc(r.updatedBy)}"></span>`:''}</p>`:''}
+  ${actsHtml(a=>a.sidId===id,{sidId:id,sid:r.sid||'',account:r.account||''})}`;
+  if(r.updatedBy)names([r.updatedBy]).then(()=>$$('#dBody [data-by]').forEach(el=>el.textContent=S.names[el.dataset.by]||'Someone'));
+  openDrawer();
+}
+function showAcc(key){
+  const a=buildAccounts().get(key);if(!a)return;S.open={acc:key};
+  $('#dTitle').textContent=a.name;$('#dSub').textContent=`${a.siteId||''} · ${[...a.regions].join(', ')} · ${a.sids.length} SID${a.sids.length===1?'':'s'}`;
+  $('#dAct').innerHTML=S.canWrite?`<a class="btn pri" style="display:inline-grid;place-items:center;text-decoration:none" href="#add-sid" id="dAddSid">+ SID for this account</a>`:'';
+  const t=(h,body)=>`<div class="scroll"><table class="t"><thead><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table></div>`;
+  $('#dBody').innerHTML=`<div class="kpis" style="margin-bottom:14px"><div class="kpi"><b>${a.sids.length}</b><span>SIDs</span></div><div class="kpi"><b>${a.rev?inr(a.rev):'—'}</b><span>Revenue FY26-27</span></div><div class="kpi ${a.out?'pk':''}"><b>${a.out?inr(a.out):'—'}</b><span>Outstanding</span></div></div>
+  <h4>SIDs</h4>${t(['SID','Product','Contract','Expiry'],a.sids.map(r=>`<tr data-sid="${esc(r._id)}"><td>${esc(r.sid||'Not assigned')}</td><td>${esc(r.product||'')}</td><td>${segChip(r.segment)}</td><td>${expChip(expiryOf(r))}</td></tr>`).join(''))}
+  ${a.inv.length?`<h4>Invoices FY26-27</h4>${t(['Contract','Type','Period','Revenue'],a.inv.map(i=>`<tr><td>${esc(i.contractNo||'')}</td><td>${esc(i.type||'')}</td><td>${esc(fd(i.from))} – ${esc(fd(i.to))}</td><td class="num">${inr(i.revenue)}</td></tr>`).join(''))}`:''}
+  ${a.po.length?`<h4>AMC POs 26-27</h4>${t(['Contract','SIDs','Period','Total'],a.po.map(p=>`<tr><td>${esc(p.contractNo||'')}</td><td>${esc(p.sids||'')}</td><td>${esc(fd(p.from))} – ${esc(fd(p.to))}</td><td class="num">${inr(p.total)}</td></tr>`).join(''))}`:''}
+  ${a.ar.length?`<h4>Receivables</h4>${t(['Invoice','Date','Ageing','Outstanding'],a.ar.map(x=>`<tr><td>${esc(x.invNo||'')}</td><td>${esc(fd(x.invDate))}</td><td>${esc(x.ageing||'')}</td><td class="num">${inr(x.outstanding)}</td></tr>`).join(''))}`:''}
+  ${actsHtml(x=>x.accKey===key||a.sids.some(r=>r._id===x.sidId),{accKey:key,account:a.name})}`;
+  openDrawer();
+}
+
+/* ---------- form ---------- */
+const form=$('#sidForm');
+function setupForm(){
+  const R=rows();
+  for(const [k,base] of Object.entries(DEF)){const el=form.elements[k];if(!el||el.tagName!=='SELECT')continue;const vals=uniq([...base,...R.map(r=>r[k])]);const cur=el.value;el.innerHTML=`<option value="">${REQ.includes(k)?'Choose…':'—'}</option>`+vals.map(v=>`<option>${esc(v)}</option>`).join('');el.value=cur}
+  const dl=(id,vals)=>$('#'+id).innerHTML=uniq(vals).map(v=>`<option value="${esc(v)}">`).join('');
+  dl('dlAccount',R.map(r=>r.account));dl('dlLocation',R.map(r=>r.location));dl('dlPeople',[...R.map(r=>r.inf),...R.map(r=>r.engineer)]);dl('dlGl',R.map(r=>r.gl));dl('dlTl',R.map(r=>r.tl));
+}
+function checkSid(){
+  const v=form.elements.sid.value.trim(),h=$('#sidHint');if($('#noSid').checked){h.textContent='Saved as pending — add the SID once installed.';h.className='hint ok';return true}
+  if(!v){h.textContent='';return false}
+  const clash=[...S.sids.values()].find(r=>r.sid&&r.sid.trim().toLowerCase()===v.toLowerCase()&&r._id!==S.editId);
+  if(clash){h.innerHTML=`Already exists for ${esc(clash.account)}. <a href="#install-base" data-open="${esc(clash._id)}">Open it</a>`;h.className='hint bad';return false}
+  if(!/^S\d{4}\/\d{3,}$/.test(v)){h.textContent='Unusual format (expected like S0001/31234) — you can still save.';h.className='hint';return true}
+  h.textContent='New SID ✓';h.className='hint ok';return true;
+}
+function autofillAccount(){
+  const v=form.elements.account.value.trim(),m=rows().filter(r=>norm(r.account)===norm(v)),h=$('#accHint');
+  if(!m.length){h.textContent=v?'New account':'';h.className='hint';return}
+  const r=m[m.length-1];let n=0;for(const k of['siteId','synonyms','zone','region','location','site','inf','engineer','gl','tl','strategy','industry'])if(r[k]&&!form.elements[k].value){form.elements[k].value=r[k];n++}
+  h.textContent=`Existing account — ${m.length} SID${m.length>1?'s':''} on file${n?`, filled ${n} fields from the latest one`:''}.`;h.className='hint ok';
+}
+function addMonths(d,m){const x=new Date(d);x.setMonth(x.getMonth()+m);x.setDate(x.getDate()-1);return x}
+form.elements.installDate.addEventListener('change',e=>{const d=pd(e.target.value);if(d&&!form.elements.warrantyEnd.value)form.elements.warrantyEnd.value=iso(addMonths(d,12))});
+const amcAuto=()=>{const d=pd(form.elements.amcStart.value),m=+form.elements.months.value;if(d&&m)form.elements.amcEnd.value=iso(addMonths(d,m))};
+form.elements.amcStart.addEventListener('change',amcAuto);form.elements.months.addEventListener('change',amcAuto);
+form.elements.sid.addEventListener('input',checkSid);form.elements.account.addEventListener('change',autofillAccount);
+$('#noSid').addEventListener('change',e=>{form.elements.sid.disabled=e.target.checked;if(e.target.checked){form.elements.sid.value='';if(!form.elements.segment.value)form.elements.segment.value='Pending Installation';if(!form.elements.ibStatus.value)form.elements.ibStatus.value='Pending Installation'}checkSid()});
+function loadForm(id,preset){
+  form.reset();S.editId=id||null;$('#noSid').checked=false;form.elements.sid.disabled=false;$('#formMsg').textContent='';$('#accHint').textContent='';
+  const r=id?S.sids.get(id):preset;
+  if(r)for(const [k] of FIELDS){const el=form.elements[k];if(el&&r[k]!=null)el.value=r[k]}
+  if(id&&r&&!r.sid){$('#noSid').checked=true;form.elements.sid.disabled=true}
+  $('#formTitle').textContent=id?`Edit ${r?.sid||'pending SID'} — ${r?.account||''}`:'Add a SID';$('#saveBtn').textContent=id?'Save changes':'Save SID';$('#saveNew').hidden=!!id;checkSid();
+}
+async function save(again){
+  const msg=$('#formMsg');if(!S.db){msg.textContent='Not connected to the shared install base — can’t save right now.';msg.className='hint bad';return}
+  const data={};for(const [k] of FIELDS){const el=form.elements[k];if(!el)continue;let v=el.value.trim();if(v==='')continue;if(el.type==='number')v=+v;data[k]=v}
+  if($('#noSid').checked)delete data.sid;
+  const miss=REQ.filter(k=>!data[k]);if(!$('#noSid').checked&&!data.sid)miss.unshift('sid');
+  if(miss.length){msg.textContent='Please fill: '+miss.map(k=>LBL[k]||k).join(', ');msg.className='hint bad';form.elements[miss[0]]?.focus();return}
+  if(!checkSid()&&!$('#noSid').checked){msg.textContent='Fix the SID first.';msg.className='hint bad';return}
+  const old=S.editId?S.sids.get(S.editId):null;
+  if(old?.equipment)data.equipment=old.equipment;if(old?.lastUpdate)data.lastUpdate=old.lastUpdate;
+  data.updatedAt=new Date().toISOString();if(S.me)data.updatedBy=S.me;if(!old){data.createdAt=data.updatedAt;if(S.me)data.createdBy=S.me}else if(old.createdAt){data.createdAt=old.createdAt;if(old.createdBy)data.createdBy=old.createdBy}
+  const newId=data.sid?docId(data.sid):(S.editId||'PENDING-'+Date.now().toString(36));
+  $('#saveBtn').disabled=true;msg.textContent='Saving…';msg.className='hint';
+  try{await S.db.collection('sids').doc(newId).set(data);
+    if(S.editId&&S.editId!==newId){await S.db.collection('sids').doc(S.editId).delete();for(const a of S.acts.filter(a=>a.sidId===S.editId))await S.db.collection('activities').doc(a._id).update({sidId:newId,sid:data.sid||''})}
+    msg.textContent=`Saved ${data.sid||'pending SID'} for ${data.account}.`;msg.className='hint ok';
+    if(again){const keep={};for(const k of['account','siteId','synonyms','zone','region','location','site','inf','engineer','gl','tl','strategy','industry'])keep[k]=data[k];loadForm(null,keep);msg.textContent=`Saved. Same account kept — enter the next SID.`;msg.className='hint ok';form.elements.sid.focus()}
+    else{S.editId=newId;const t0=Date.now();const wait=()=>{if(S.sids.has(newId)||Date.now()-t0>5000){location.hash='install-base';showSid(newId)}else setTimeout(wait,150)};setTimeout(wait,200)}
+  }catch(e){msg.textContent=e?.code==='invalid_argument'?'The server refused the change — please log in again and retry.':'Couldn’t save ('+(e?.code||'error')+'). Try again.';msg.className='hint bad'}
+  finally{$('#saveBtn').disabled=false}
+}
+form.addEventListener('submit',e=>{e.preventDefault();save(false)});$('#saveNew').addEventListener('click',()=>save(true));$('#resetBtn').addEventListener('click',()=>loadForm(null));
+
+/* ---------- routing & events ---------- */
+const VIEWS={dashboard:renderDash,'install-base':renderIB,accounts:renderAcc,renewals:renderBoard,'follow-ups':renderFU,'add-sid':setupForm};
+function route(){let v=location.hash.slice(1);if(!VIEWS[v])v='dashboard';$$('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));$$('nav a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+v)&&a.setAttribute('aria-current','page'));
+  if(v==='add-sid'){setupForm();if(!S.pendingEdit&&!S.keepForm)loadForm(null,S.preset);S.preset=null;S.keepForm=false}VIEWS[v]();}
+function renderAll(){renderWidget();const p=store.get('w2crm-open');if(p&&S.sids.has(p)&&S.mode!=='widget'){store.set('w2crm-open',null);location.hash='install-base';setTimeout(()=>showSid(p),0)}const v=location.hash.slice(1);(VIEWS[v]||renderDash)();if(v!=='add-sid')setupForm();if(S.open?.sid&&S.sids.has(S.open.sid)&&!$('#noteForm textarea')?.value)showSid(S.open.sid)}
+addEventListener('hashchange',route);
+['#q','#fRegion','#fProduct','#fSeg','#fStatus'].forEach(s=>$(s).addEventListener(s==='#q'?'input':'change',()=>{S.page=0;renderIB()}));
+$('#pgPrev').onclick=()=>{S.page--;renderIB()};$('#pgNext').onclick=()=>{S.page++;renderIB()};
+$('#ibTable thead').addEventListener('click',e=>{const k=e.target.closest('th')?.dataset.k;if(!k)return;S.sort={k,d:S.sort.k===k?-S.sort.d:1};renderIB()});
+['#aq','#aRegion','#aSort'].forEach(s=>$(s).addEventListener(s==='#aq'?'input':'change',renderAcc));
+$('#rRegion').addEventListener('change',renderBoard);$('#fuShow').addEventListener('change',renderFU);
+document.addEventListener('click',async e=>{
+  const o=e.target.closest('[data-open]');if(o){e.preventDefault();location.hash='install-base';showSid(o.dataset.open);return}
+  const t=e.target.closest('[data-toggle]');if(t){const a=S.acts.find(x=>x._id===t.dataset.toggle);if(a&&S.db){t.disabled=true;try{await S.db.collection('activities').doc(a._id).update({done:!a.done,doneAt:a.done?null:new Date().toISOString()})}catch(err){t.disabled=false;banner('Couldn’t update that follow-up.')}}return}
+  if(e.target.id==='dEdit'){const id=S.open.sid;closeDrawer();S.pendingEdit=true;location.hash='add-sid';setTimeout(()=>{loadForm(id);S.pendingEdit=false},0);return}
+  if(e.target.id==='dAddSid'){const a=buildAccounts().get(S.open.acc),r=a?.sids[a.sids.length-1];S.preset={};for(const k of['account','siteId','synonyms','zone','region','location','site','inf','engineer','gl','tl','strategy','industry'])S.preset[k]=r?.[k];closeDrawer();return}
+  if(e.target.id==='dDel'){$('#delBox').style.display='flex';return}if(e.target.id==='delNo'){$('#delBox').style.display='none';return}
+  if(e.target.id==='delYes'){try{await S.db.collection('sids').doc(S.open.sid).delete();closeDrawer()}catch(err){banner('Couldn’t delete — you may not have edit access.')}return}
+  if(e.target.closest('#drawer'))
+    {const s=e.target.closest('tr[data-sid]');if(s)showSid(s.dataset.sid);return}
+  const s=e.target.closest('[data-sid]');if(s){showSid(s.dataset.sid);return}
+  const a=e.target.closest('[data-acc]');if(a){showAcc(a.dataset.acc);return}
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.open)closeDrawer();if(e.key==='Enter'&&e.target.matches('tr[data-sid],tr[data-acc],.rc'))e.target.click()});
+$('#scrim').onclick=closeDrawer;$('#dClose').onclick=closeDrawer;
+document.addEventListener('submit',async e=>{if(e.target.id!=='noteForm')return;e.preventDefault();const f=e.target,ctx=JSON.parse(f.dataset.ctx),txt=f.elements.text.value.trim();if(!txt){f.elements.text.focus();return}
+  const d={...ctx,type:f.elements.type.value,text:txt,due:f.elements.due.value||null,done:false,at:new Date().toISOString()};if(S.me)d.by=S.me;
+  try{await S.db.collection('activities').add(d);f.reset()}catch(err){$('#noteMsg').textContent='Couldn’t save the note.';$('#noteMsg').className='hint bad'}});
+
+/* ---------- export ---------- */
+$('#exportBtn').addEventListener('click',async()=>{
+  const b=$('#exportBtn');b.disabled=true;b.textContent='Preparing…';
+  try{
+    if(!window.XLSX)await new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';s.onload=ok;s.onerror=no;document.head.appendChild(s)});
+    const R=rows().sort((a,b)=>(a.zone||'').localeCompare(b.zone||'')||(a.region||'').localeCompare(b.region||'')||(a.account||'').localeCompare(b.account||''));
+    const eqCols=uniq(R.flatMap(r=>Object.keys(r.equipment||{})));
+    const aoa=[[...FIELDS.map(f=>f[1]),...eqCols,'Last Update']];
+    for(const r of R)aoa.push([...FIELDS.map(([k])=>{const v=r[k];return /Date|End|Start/.test(k)&&pd(v)?pd(v):(v??'')}),...eqCols.map(c=>r.equipment?.[c]??''),r.updatedAt?pd(r.updatedAt.slice(0,10)):(r.lastUpdate?pd(r.lastUpdate)||r.lastUpdate:'')]);
+    const wb=XLSX.utils.book_new(),ws=XLSX.utils.aoa_to_sheet(aoa,{cellDates:true,dateNF:'dd-mmm-yyyy'});ws['!autofilter']={ref:ws['!ref']};XLSX.utils.book_append_sheet(wb,ws,'Install Base');
+    const fu=[['Account','SID','Type','Note','Due','Done','Logged']];for(const a of S.acts)fu.push([a.account||'',a.sid||'',a.type||'',a.text||'',a.due?pd(a.due):'',a.done?'Yes':'No',a.at?pd(a.at.slice(0,10)):'']);
+    XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(fu,{cellDates:true}),'Follow-ups');
+    const buf=XLSX.write(wb,{bookType:'xlsx',type:'array'});
+    await S.downloads.save({filename:`W2 Install Base ${iso(new Date())}.xlsx`,data:buf});
+  }catch(e){if(e?.code!=='declined')banner('Export didn’t complete'+(e?.code?` (${e.code})`:'')+'.')}
+  finally{b.disabled=false;b.textContent='Export to Excel'}
+});
+
+
+/* ---------- import (bundled 04.12.2026 snapshot, or any Excel with an Install Base sheet) ---------- */
+const clean=o=>{const x={};for(const k of Object.keys(o).sort())if(!['_id','updatedAt','updatedBy','createdAt','createdBy'].includes(k))x[k]=o[k];return JSON.stringify(x)};
+async function importRecords(recs,{update,onProgress,mark}){
+  let added=0,fixed=0,skipped=0;const writes=[];const now=new Date().toISOString();
+  for(const r of recs){const id=r._id,cur=S.sids.get(id),data={...r};delete data._id;
+    if(!cur){writes.push({id,data:{...data,importedAt:now}});added++}
+    else if((update||!cur.updatedAt)&&clean(cur)!==clean({...data,importedAt:cur.importedAt})){const base=update?{...cur}:{};delete base._id;const out={...base,...data,importedAt:now};if(update){out.updatedAt=now;if(S.me)out.updatedBy=S.me}writes.push({id,data:out});fixed++}
+    else skipped++}
+  const col=S.db.collection('sids');
+  for(let i=0;i<writes.length;i+=50){await col.bulkSet(writes.slice(i,i+50));onProgress&&onProgress(Math.min(i+50,writes.length),writes.length)}
+  if(mark)await S.db.doc('meta/seed-20261204').set({at:now,by:S.me||null,added,fixed});
+  return {added,fixed,skipped};
+}
+async function checkSeed(){
+  if(!S.db||!S.canWrite)return;const m=await S.db.doc('meta/seed-20261204').get().catch(()=>null);if(!m||m.exists)return;
+  let seed;try{seed=await (await fetch('seed_install_base.json')).json()}catch(e){return}
+  const missing=seed.filter(r=>!S.sids.has(r._id)).length,bar=$('#seedBar');
+  bar.innerHTML=`<b>Finish loading the install base:</b> ${missing} of ${seed.length} SIDs from the cleaned 04.12.2026 workbook still need to go in, and loaded rows get checked against the file. <button class="btn pri" type="button" id="seedGo" style="margin-inline-start:8px">Load them now</button> <span id="seedMsg" class="mute"></span>`;bar.style.display='block';
+  $('#seedGo').onclick=async()=>{$('#seedGo').disabled=true;try{const r=await importRecords(seed,{update:false,mark:true,onProgress:(i,n)=>$('#seedMsg').textContent=`Writing ${i} of ${n}…`});bar.innerHTML=`Done — ${r.added} SIDs added, ${r.fixed} corrected to match the workbook.`;setTimeout(()=>bar.style.display='none',6000)}catch(e){$('#seedMsg').textContent='Stopped ('+(e?.code||'error')+'). Click again to continue — nothing is duplicated.';$('#seedGo').disabled=false}};
+}
+const HDR=Object.fromEntries(FIELDS.map(([k,l])=>[l.toLowerCase().trim(),k]));
+function xlDate(v){if(v instanceof Date)return iso(v);if(typeof v==='number'&&v>20000&&v<80000){const d=new Date(Math.round((v-25569)*864e5));return iso(new Date(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate()))}const s=String(v).trim();let m=/^(\d{4})-(\d{2})-(\d{2})/.exec(s);if(m)return m[0];m=/^(\d{1,2})[./-](\d{1,2})[./-](\d{4})$/.exec(s);if(m)return`${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`;return s}
+$('#impFile').addEventListener('change',async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f||!S.db)return;
+  try{if(!window.XLSX)await new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';s.onload=ok;s.onerror=no;document.head.appendChild(s)});
+    const wb=XLSX.read(await f.arrayBuffer(),{cellDates:true});const sh=wb.Sheets[wb.SheetNames.find(n=>/install\s*base$/i.test(n.trim()))||wb.SheetNames[0]];
+    const aoa=XLSX.utils.sheet_to_json(sh,{header:1,raw:true,defval:null});const hdr=(aoa[0]||[]).map(h=>String(h??'').toLowerCase().trim());
+    const map=[];const seen=new Set();hdr.forEach((h,i)=>{const k=HDR[h];if(k&&!seen.has(k)){seen.add(k);map.push([i,k])}});
+    if(!seen.has('account')){banner('That file has no “Account” column in its first row — use the Install Base sheet layout.');return}
+    let pend=0;const recs=[];
+    for(const row of aoa.slice(1)){const d={};for(const [i,k] of map){let v=row[i];if(v==null||v===''||v==='#N/A')continue;if(/Date|End|Start/.test(k))v=xlDate(v);else if(v instanceof Date)v=iso(v);else if(typeof v==='string')v=v.trim();if(v!=='')d[k]=v}
+      if(!d.account)continue;const sid=String(d.sid||'').trim();if(!sid||sid==='S0001/'){d.sid='';const ex=rows().find(r=>!r.sid&&norm(r.account)===norm(d.account));d._id=ex?ex._id:'PENDING-X'+(++pend)+'-'+Date.now().toString(36)}else d._id=docId(sid);recs.push(d)}
+    const nNew=recs.filter(r=>!S.sids.has(r._id)).length,nOld=recs.length-nNew;
+    S.open={imp:1};$('#dTitle').textContent='Import from Excel';$('#dSub').textContent=f.name;$('#dAct').innerHTML='';
+    $('#dBody').innerHTML=`<p>${recs.length} rows read from the <b>${esc(wb.SheetNames.find(n=>wb.Sheets[n]===sh))}</b> sheet.</p><ul class="list"><li><span>New SIDs to add</span><b>${nNew}</b></li><li><span>SIDs already in the CRM</span><b>${nOld}</b></li><li><span>Columns matched</span><b>${map.length}</b></li></ul>
+      <label class="chk" style="display:flex;gap:8px;align-items:center;margin:14px 0"><input type="checkbox" id="impUpd" style="width:20px;height:20px"> Also overwrite the ${nOld} existing SIDs with the values in this file</label>
+      <button class="btn pri" type="button" id="impGo" ${recs.length?'':'disabled'}>Import</button> <span class="hint" id="impMsg"></span>`;
+    openDrawer();
+    $('#impGo').onclick=async()=>{$('#impGo').disabled=true;try{const r=await importRecords(recs,{update:$('#impUpd').checked,onProgress:(i,n)=>$('#impMsg').textContent=`Writing ${i} of ${n}…`});$('#impMsg').textContent=`Done — ${r.added} added, ${r.fixed} updated, ${r.skipped} unchanged.`;$('#impMsg').className='hint ok'}catch(err){$('#impMsg').textContent='Stopped ('+(err?.code||'error')+'). Run it again to continue.';$('#impMsg').className='hint bad';$('#impGo').disabled=false}};
+  }catch(err){banner('Couldn’t read that file.')}
+});
+
+
+/* ---------- desktop app & widget ---------- */
+const store={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}};
+const FULL_OPTS={width:1280,height:860,minWidth:720,minHeight:560};
+const WIDGET_OPTS={frame:false,dragHeight:0,resizable:true,width:380,height:680,minWidth:320,minHeight:420,maxWidth:600,hasShadow:true};
+function renderWidget(){
+  if(!document.body.classList.contains('widget'))return;
+  const R=rows(),sn=S.snap;
+  const live=R.filter(r=>r.ibStatus==='LIVE'),amc=R.filter(r=>/^AMC$|AMC Renewal/.test(r.segment||'')).length;
+  const withD=live.map(r=>({r,e:expiryOf(r),n:days(expiryOf(r))})).filter(x=>x.n!=null&&x.r.segment!=='Removed');
+  const due=withD.filter(x=>x.n>=0&&x.n<=30).sort((a,b)=>a.n-b.n), due90=withD.filter(x=>x.n>=0&&x.n<=90).length;
+  const lap=withD.filter(x=>x.n<0&&['AMC','AMC Renewal','WAR','WAR Expiry'].includes(x.r.segment)).sort((a,b)=>b.n-a.n);
+  const ar=(sn?.ar||[]).reduce((s,x)=>s+(+x.outstanding||0),0);
+  $('#wKpis').innerHTML=[['',R.length,'SIDs'],['',live.length,'LIVE'],['',amc,'Under AMC'],['',due90,'Due ≤ 90 days'],['pk',lap.length,'Lapsed, LIVE'],['',inr(ar),'Receivables']].map(([c,v,l])=>`<div class="${c}"><b>${esc(v)}</b><span>${esc(l)}</span></div>`).join('');
+  let T=0,A=0;for(const t of sn?.targets||[]){T+=t.svcTarget+t.salesTarget;A+=t.svcAch+t.svcBill+t.opex+t.capex}
+  const pct=T?Math.round(A/T*100):0;$('#wPct').textContent=sn?`${pct}% · ₹${A.toFixed(2)} of ${T.toFixed(2)} Cr`:'';$('#wBar').style.width=Math.min(100,pct)+'%';
+  const li=x=>`<li data-wsid="${esc(x.r._id)}" tabindex="0"><span class="n">${esc(x.r.account)}</span><span class="s">${esc(x.r.sid||'')}</span>${expChip(x.e)}</li>`;
+  $('#wDueN').textContent=due.length;$('#wDue').innerHTML=due.slice(0,6).map(li).join('')||'<li class="s">Nothing due in the next 30 days.</li>';
+  $('#wLapN').textContent=lap.length;$('#wLap').innerHTML=lap.slice(0,5).map(li).join('')||'<li class="s">None.</li>';
+  const open=S.acts.filter(a=>!a.done).sort((a,b)=>(a.due||'9').localeCompare(b.due||'9'));
+  $('#wFuN').textContent=open.length;
+  $('#wFu').innerHTML=open.slice(0,5).map(a=>{const n=days(a.due);return`<li ${a.sidId?`data-wsid="${esc(a.sidId)}"`:''} tabindex="0"><span class="n">${esc(a.account||'')} — ${esc(a.type||'')}</span>${a.due?`<span class="chip ${n<0?'c-bad':n<=3?'c-warn':''}">${esc(fd(a.due))}</span>`:''}</li>`}).join('')||'<li class="s">No open follow-ups.</li>';
+}
+setInterval(renderWidget,30*60*1000);
+function drawIcon(){const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');x.fillStyle='#00a86b';x.beginPath();x.roundRect?x.roundRect(8,8,240,240,56):x.rect(8,8,240,240);x.fill();x.fillStyle='#fff';x.font='800 112px "Schibsted Grotesk", Arial, sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('W2',128,136);return c.toDataURL('image/png')}
+async function setTray(){const D=S.desktop;if(!D?.tray)return;try{if(await D.permissions.state('menu-bar')!=='granted')return;
+  await D.tray.set({icon:drawIcon(),iconIsTemplate:false,toolTip:'W2 CRM — live install base',menu:[{label:'Show W2 CRM',click:()=>D.window.show()},{label:'Desktop widget',type:'radio',checked:S.mode==='widget',click:()=>switchMode('widget')},{label:'Full CRM',type:'radio',checked:S.mode!=='widget',click:()=>switchMode('full')}]})}catch(e){}}
+async function switchMode(m,openId){
+  const D=S.desktop;if(!D?.window)return;
+  if(m==='widget'){let p={};try{p=await D.permissions.request(['overlay','menu-bar'])}catch(e){}
+    if(p.overlay!=='granted'){banner('The widget needs the “floating windows” permission. Allow it when asked, or turn it on from the app’s Permissions.');return}
+    store.set('w2crm-place','1')}
+  if(openId)store.set('w2crm-open',openId);
+  store.set('w2crm-mode',m);
+  try{const r=await D.window.setOptions(m==='widget'?WIDGET_OPTS:FULL_OPTS);if(r.applied==='next_open')banner('Saved — quit the W2 CRM app and open it again to switch.');else if(!r.reloading){applyMode(m)}}
+  catch(e){store.set('w2crm-mode','full');banner('Couldn’t switch the window ('+String(e.message||e).split(':')[0]+').')}
+}
+function applyMode(m){S.mode=m;document.body.classList.toggle('widget',m==='widget');if(m==='widget')renderWidget();setTray()}
+$('#wFull').addEventListener('click',()=>switchMode('full'));
+$('#widgetBtn').addEventListener('click',()=>switchMode('widget'));
+$('#widget').addEventListener('click',e=>{const li=e.target.closest('[data-wsid]');if(li)switchMode('full',li.dataset.wsid)});
+$('#widget').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('[data-wsid]'))e.target.click()});
+(async()=>{
+  const D=await claude.use('desktop');S.desktop=D;if(!D)return;
+  if(!D.window){ // browser / panel: offer install or open
+    const offer=st=>{const b=$('#installBtn');if(st==='available'){b.hidden=false;b.textContent='Install desktop app';b.onclick=()=>D.install.request().then(offer,()=>{})}
+      else if(st==='installed'&&D.install.open){b.hidden=false;b.textContent='Open desktop app';b.onclick=()=>D.install.open().catch(()=>{})}else if(st!=='cancelled'&&st!=='opened')b.hidden=true};
+    try{offer(await D.install.state())}catch(e){}return}
+  D.app.dock.setIcon(drawIcon()).catch(()=>{});
+  $('#widgetBtn').hidden=false;
+  let m=store.get('w2crm-mode')==='widget'?'widget':'full';
+  if(m==='widget'){let ov='unavailable';try{ov=await D.permissions.state('overlay')}catch(e){}if(ov!=='granted'){m='full';store.set('w2crm-mode','full')}}
+  try{const r=await D.window.setOptions(m==='widget'?WIDGET_OPTS:FULL_OPTS);if(r.reloading)return}
+  catch(e){if(m==='widget'){m='full';store.set('w2crm-mode','full');try{const r=await D.window.setOptions(FULL_OPTS);if(r.reloading)return}catch(e2){}}}
+  applyMode(m);
+  if(m==='widget'&&store.get('w2crm-place')){store.set('w2crm-place',null);D.window.place({anchor:'bottom_right',margin:16}).catch(()=>{})}
+})();
+
+/* ---------- boot ---------- */
+route();
+fetch('data.json').then(r=>r.json()).then(j=>{S.snap=j;renderAll()}).catch(()=>banner('Couldn’t load the targets/invoice snapshot; install base still works.'));
+(async()=>{
+  const [db,user,downloads]=await Promise.all([claude.use('db'),claude.use('user'),claude.use('downloads')]);
+  S.user=user;S.downloads=downloads;$('#exportBtn').hidden=!downloads;
+  if(!db){status('Offline',false);banner('Can’t reach the CRM server. Check your internet connection and reload.');return}
+  S.db=db;
+  if(user){try{S.me=await user.id()}catch(e){}try{const w=await user.can('data.write');if(w===false){S.canWrite=false;$$('nav a.add,#v-install-base .act').forEach(x=>x.hidden=true)}}catch(e){}}
+  let t=setTimeout(()=>status('Still connecting — data may be out of date',false),10000),gotS=false,gotA=false;
+  db.collection('sids').onSnapshot(snap=>{S.sids=new Map(snap.docs.map(d=>[d.id,{...d.data(),_id:d.id}]));gotS=true;if(!snap.metadata.fromCache){clearTimeout(t);status(`Live · ${S.sids.size} SIDs`,true);if(!S.seedChecked){S.seedChecked=true;checkSeed()}}renderAll()},
+    err=>{clearTimeout(t);status('Disconnected',false);banner('Couldn’t load the install base ('+(err.message||err.code)+'). Reload the page to try again.')});
+  db.collection('activities').onSnapshot(snap=>{S.acts=snap.docs.map(d=>({...d.data(),_id:d.id}));gotA=true;renderWidget();const v=location.hash.slice(1);if(v==='follow-ups'||v==='renewals')VIEWS[v]();if(S.open&&!S.open.imp&&!$('#noteForm textarea')?.value)(S.open.sid?showSid(S.open.sid):showAcc(S.open.acc))},err=>{});
+})();
+}
+</script>
+</body>
+</html>
