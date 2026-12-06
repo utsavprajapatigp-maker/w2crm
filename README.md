@@ -7,7 +7,8 @@ Windows desktop as the wallpaper.
 ```
 public/            the CRM web pages (served by Cloudflare Pages)
   index.html       the CRM (dashboard, install base, accounts, renewals, follow-ups, Add SID)
-  login.html       team-password login
+  login.html       login (team password or admin password)
+  figures.js       reads the monthly figures out of the W2 Tracker workbook (Admin page)
   platform.js      connects the pages to the API below
   data.json        targets / invoices / AR snapshot from the W2 Tracker (04.12.2026)
 functions/         the server (Cloudflare Pages Functions)
@@ -51,7 +52,8 @@ In the Pages project → **Settings**:
 
    | Name | Value |
    |---|---|
-   | `TEAM_PASSWORD` | the password the team will type to log in |
+   | `TEAM_PASSWORD` | the password the team will type to log in (view everything, add follow-ups) |
+   | `ADMIN_PASSWORD` | the **master admin** password — a different, stronger one. Only whoever has it can add/edit/delete/import SIDs and upload the monthly figures |
    | `WALLPAPER_KEY` | a long random code of letters and digits only (e.g. 32 characters) — used by the desktop wallpaper |
    | `WALLPAPER_SHOW_MONEY` | *(optional)* `true` to show target % and receivables on the wallpaper. Leave out to hide money figures. |
 
@@ -59,13 +61,35 @@ In the Pages project → **Settings**:
 
 ## 5. First login and loading the data
 
-1. Open your `pages.dev` address, type your name and the team password.
-2. Go to **Install base → Import from Excel**, pick the cleaned workbook (W2 Tracker FY26-27 - Cleaned.xlsx) and click **Import**. All 228 SIDs go in once; everyone sees them.
+1. Open your `pages.dev` address, type your name and the **admin** password.
+2. Go to **Admin → Upload install base from Excel** (or **Install base → Import from Excel**), pick the cleaned workbook (W2 Tracker FY26-27 - Cleaned.xlsx) and click **Import**. All 228 SIDs go in once; everyone sees them.
 3. Share the address and team password with the team. Each person types their own name when logging in —
    it is recorded on every SID and follow-up they add or change.
 
 You can also bulk-add SIDs any time with **Install base → Import from Excel** (a sheet laid out like *Install Base*),
 and download everything with **Export to Excel**. Export once a week as a backup.
+
+## Who can do what
+
+| Logged in with | Can |
+|---|---|
+| **Admin password** (master admin) | everything: add, edit, delete and import SIDs; upload the monthly figures; the **Admin** page |
+| **Team password** | view everything, add and close follow-ups, export to Excel |
+
+The server enforces this, not just the screen: a team login can't change SIDs or figures even by calling the API directly.
+
+## Daily and monthly updates (admin)
+
+Log in with the admin password and open **Admin**.
+
+- **Daily — install base:** add one SID with **+ Add SID**; change or delete one by opening it and using **Edit** / **Delete**.
+  For many at once, **Upload install base from Excel** with the latest tracker: new SIDs are added, and you can tick
+  *Also overwrite existing SIDs* to update changed ones.
+- **Monthly — targets, invoices, AMC POs, AR, sales orders, service bills, team:** **Choose tracker workbook**, pick the latest
+  W2 Tracker. The CRM reads the *Region Wise Achievement*, *Invoice Report*, *AMC PO*, *AR*, *Sales Orders*, *Service Bill* and *Team*
+  sheets, shows old → new row counts, target % and receivables, and the "as of" date (taken from the Invoice Report sheet name).
+  Click **Save and replace these figures**; everyone sees them straight away, and so does the wallpaper. Sheets missing from the
+  file are left as they were. Keep the sheet layout the same as today (targets in rows 15–20 of the Region Wise Achievement sheet).
 
 ## 6. Desktop wallpaper on every PC
 
@@ -92,7 +116,8 @@ If something goes wrong, the reason is in `%LOCALAPPDATA%\W2CRM\log.txt`.
 - **Change the team password:** edit `TEAM_PASSWORD` in Cloudflare and redeploy. Everyone is logged out and must use the new one.
 - **Change the wallpaper key:** edit `WALLPAPER_KEY`, then send out a new setup.bat (old PCs stop updating until re-run).
 - **Edit the app:** change files in GitHub — Cloudflare redeploys automatically within a minute.
-- **New targets / invoice / AR figures:** replace `public/data.json` (ask Claude to regenerate it from the latest tracker).
+- **New targets / invoice / AR figures:** upload the tracker on the **Admin** page (see above). `public/data.json` is only the starting version.
+- **Change the admin password:** edit `ADMIN_PASSWORD` in Cloudflare and redeploy. Everyone is logged out.
 
 ## Free-plan limits (as of Dec 2026)
 
@@ -103,6 +128,6 @@ If something goes wrong, the reason is in `%LOCALAPPDATA%\W2CRM\log.txt`.
 
 ## Security notes
 
-- The whole site needs the team password, except `/api/wallpaper`, which needs the wallpaper key and returns only the summary numbers shown on the wallpaper.
+- The whole site needs the team or admin password, except `/api/wallpaper`, which needs the wallpaper key and returns only the summary numbers shown on the wallpaper.
 - The wallpaper key sits in setup.bat, so anyone with that file could read those summary numbers. Keep money figures off the wallpaper unless that's acceptable.
-- Sessions last 30 days per browser and are signed with your team password.
+- Sessions last 30 days per browser and are signed with your two passwords.
