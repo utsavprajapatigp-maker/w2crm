@@ -7,28 +7,26 @@
 <script src="platform.js"></script>
 <script src="figures.js"></script>
 <meta name="robots" content="noindex">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;800&display=swap" rel="stylesheet">
 <style>
-/* VOICE: a working CRM for a service team - calm, exact, fast to scan.
-   IDEA: a medicine-box label - the install base as labelled compartments.
-   PICTURE: the working tables, boards and the SID form themselves.
-   COLOUR and TYPE: white, emerald #00a86b, pale pink #ffd6e0, black; night #04140d. Schibsted Grotesk.
-   LAYOUT: sticky label bar with tabs, one view at a time, drawer for record detail. */
-:root{color-scheme:light dark;--bg:light-dark(#fff,#04140d);--ink:light-dark(#0b0b0b,#e8f3ee);--mute:light-dark(#5b6360,#93a89f);--line:light-dark(#e3e6e4,#1d3329);--soft:light-dark(#f4f7f5,#0a2018);--em:#00a86b;--em2:light-dark(#007a4e,#3fd69a);--pink:light-dark(#ffd6e0,#3a1d26);--pinkInk:light-dark(#8a1238,#ffb3c6);--warn:light-dark(#b45309,#fbbf24);--bad:light-dark(#c0263d,#ff7a8f)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+/* Plain office look: white cards on light grey, one blue for actions, colour only where it means something
+   (red = lapsed / overdue, amber = due soon, green = under contract). Left menu, one task per screen. */
+:root{color-scheme:light;--bg:#f4f6f9;--card:#fff;--ink:#1f2937;--mute:#6b7280;--line:#e5e7eb;--soft:#f3f4f6;
+  --em:#2563eb;--em2:#1d4ed8;--emSoft:#eff6ff;--good:#059669;--goodSoft:#ecfdf5;--warn:#b45309;--warnSoft:#fffbeb;--bad:#dc2626;--pink:#fef2f2;--pinkInk:#b91c1c;--side:#0f172a}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3{margin:0;line-height:1.1;text-wrap:balance}h2{font-size:clamp(24px,3vw,34px);font-weight:800}h3{font-size:18px;font-weight:600}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif}
+h1,h2,h3{margin:0;line-height:1.2}h2{font-size:24px;font-weight:700}h3{font-size:16px;font-weight:600}
+a{color:var(--em2)}
 button,input,select,textarea{font:inherit;color:inherit}
-.btn{min-height:44px;padding:0 18px;border-radius:10px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-weight:600}
-.btn.pri{background:var(--em);border-color:var(--em);color:#fff}.btn.ghost{border-color:transparent;background:transparent}
-.btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible,tr:focus-visible{outline:3px solid var(--em);outline-offset:2px}
+.btn{min-height:40px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-weight:600;font-size:14px}
+.btn:hover{background:var(--soft)}
+.btn.pri{background:var(--em);border-color:var(--em);color:#fff}.btn.pri:hover{background:var(--em2)}.btn.ghost{border-color:transparent;background:transparent}
+.btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible,tr:focus-visible,summary:focus-visible{outline:3px solid #93c5fd;outline-offset:2px}
 .mute{color:var(--mute)}.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
-.chip{display:inline-block;padding:2px 9px;border-radius:99px;font-size:13px;font-weight:600;white-space:nowrap;background:var(--soft)}
-.c-AMC{background:color-mix(in srgb,var(--em) 18%,transparent);color:var(--em2)}.c-WAR{background:color-mix(in srgb,#2b7fff 18%,transparent);color:light-dark(#1f5fc2,#8db8ff)}
-.c-bad{background:var(--pink);color:var(--pinkInk)}.c-warn{background:color-mix(in srgb,#f59e0b 20%,transparent);color:var(--warn)}
+.chip{display:inline-block;padding:2px 10px;border-radius:99px;font-size:12.5px;font-weight:600;white-space:nowrap;background:var(--soft);color:#374151}
+.c-AMC{background:var(--goodSoft);color:var(--good)}.c-WAR{background:var(--emSoft);color:var(--em2)}
+.c-bad{background:var(--pink);color:var(--pinkInk)}.c-warn{background:var(--warnSoft);color:var(--warn)}
 .scroll{overflow-x:auto}
+[hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0!important;padding:3px 0!important;padding-inline-start:8em!important;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
 </style>
@@ -37,172 +35,210 @@ button,input,select,textarea{font:inherit;color:inherit}
 <body>
 
 <style>
-.top{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:2px solid var(--ink)}
-.brand{display:flex;align-items:center;gap:14px;padding:12px max(4vw,16px);flex-wrap:wrap}
-.mark{width:38px;height:38px;border-radius:9px;background:var(--em);display:grid;place-items:center;color:#fff;font-weight:800}
-.brand h1{font-size:20px;font-weight:800}.brand .sync{margin-inline-start:auto;font-size:13px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-.dot{width:9px;height:9px;border-radius:50%;background:var(--mute);display:inline-block}.dot.on{background:var(--em)}
-nav{display:flex;gap:2px;padding:0 max(4vw,16px);overflow-x:auto}
-nav a{flex:none;padding:12px 14px;color:var(--mute);text-decoration:none;font-weight:600;border-bottom:3px solid transparent;white-space:nowrap}
-nav a[aria-current=page]{color:var(--ink);border-color:var(--em)}
-nav a.add{color:var(--em2)}
-main{max-width:1320px;margin:0 auto;padding:24px max(4vw,16px) 64px}
+.app{display:grid;grid-template-columns:230px minmax(0,1fr);min-height:100vh}
+.side{position:sticky;top:0;height:100vh;background:var(--side);color:#cbd5e1;display:flex;flex-direction:column;padding:18px 12px;gap:18px}
+.brand{display:flex;align-items:center;gap:10px;padding:0 6px}
+.mark{width:36px;height:36px;border-radius:9px;background:var(--em);display:grid;place-items:center;color:#fff;font-weight:800;flex:none}
+.brand h1{font-size:16px;font-weight:700;color:#fff}.brand small{display:block;font-size:12px;color:#94a3b8}
+nav{display:grid;gap:2px}
+nav a{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:8px;color:#cbd5e1;text-decoration:none;font-weight:600}
+nav a:hover{background:#1e293b;color:#fff}
+nav a[aria-current=page]{background:var(--em);color:#fff}
+nav a .ic{width:20px;text-align:center;font-size:16px}
+nav .sep{height:1px;background:#1e293b;margin:8px 4px}
+.sidefoot{margin-top:auto;display:grid;gap:8px;font-size:13px;padding:0 6px}
+.sidefoot .who{color:#fff;font-weight:600}
+.sidefoot .btn{background:transparent;border-color:#334155;color:#e2e8f0;min-height:36px;width:100%}
+.sidefoot .btn:hover{background:#1e293b}
+.sync{display:flex;gap:8px;align-items:center}
+.dot{width:8px;height:8px;border-radius:50%;background:#64748b;display:inline-block;flex:none}.dot.on{background:#22c55e}
+main{padding:28px clamp(16px,3vw,40px) 64px;max-width:1280px;width:100%}
 .view{display:none}.view.on{display:block}
-.head{display:flex;align-items:end;gap:16px;flex-wrap:wrap;margin-bottom:18px}.head p{margin:4px 0 0}.head .act{margin-inline-start:auto;display:flex;gap:8px;flex-wrap:wrap}
+.head{display:flex;align-items:end;gap:16px;flex-wrap:wrap;margin-bottom:20px}.head p{margin:4px 0 0}.head .act{margin-inline-start:auto;display:flex;gap:8px;flex-wrap:wrap}
 .banner{padding:12px 16px;border-radius:10px;background:var(--pink);color:var(--pinkInk);margin-bottom:16px;display:none}
+@media(max-width:860px){
+  .app{grid-template-columns:1fr}
+  .side{position:sticky;top:0;z-index:20;height:auto;flex-direction:row;flex-wrap:wrap;align-items:center;padding:10px 12px;gap:10px}
+  .brand small{display:none}
+  nav{display:flex;overflow-x:auto;width:100%;order:3}nav a{flex:none;padding:8px 12px}nav .sep{display:none}
+  .sidefoot{margin:0 0 0 auto;display:flex;gap:8px;align-items:center}.sidefoot .sync,.sidefoot .who{display:none}.sidefoot .btn{width:auto}
+}
 </style>
-<header class="top">
-  <div class="brand">
-    <div class="mark" aria-hidden="true">W2</div>
-    <h1>W2 Informatics CRM</h1>
-    <span class="mute" style="font-size:14px">Install base, renewals &amp; accounts</span>
-    <div class="sync"><span id="syncDot" class="dot"></span><span id="syncTxt" class="mute">Connecting…</span>
-      <button class="btn" id="exportBtn" type="button" hidden>Export to Excel</button><button class="btn" id="installBtn" type="button" hidden>Install desktop app</button><button class="btn pri" id="widgetBtn" type="button" hidden>Desktop widget</button><span class="mute" id="whoAmI"></span><button class="btn ghost" id="logoutBtn" type="button">Log out</button></div>
-  </div>
+<div class="app">
+<aside class="side top">
+  <div class="brand"><div class="mark" aria-hidden="true">W2</div><div><h1>W2 CRM</h1><small>Informatics service</small></div></div>
   <nav aria-label="Sections">
-    <a href="#dashboard">Dashboard</a><a href="#install-base">Install base</a><a href="#accounts">Accounts</a>
-    <a href="#renewals">Renewals</a><a href="#follow-ups">Follow-ups</a><a href="#add-sid" class="add" hidden>+ Add SID</a><a href="#admin" class="adm" hidden>Admin</a>
+    <a href="#dashboard"><span class="ic" aria-hidden="true">⌂</span>Home</a>
+    <a href="#renewals"><span class="ic" aria-hidden="true">⏰</span>Renewals due</a>
+    <a href="#follow-ups"><span class="ic" aria-hidden="true">☑</span>Follow-ups</a>
+    <a href="#install-base"><span class="ic" aria-hidden="true">☰</span>All SIDs</a>
+    <a href="#accounts"><span class="ic" aria-hidden="true">🏢</span>Customers</a>
+    <span class="sep"></span>
+    <a href="#add-sid" class="add" hidden><span class="ic" aria-hidden="true">＋</span>Add SID</a>
+    <a href="#admin" class="adm" hidden><span class="ic" aria-hidden="true">⇪</span>Upload &amp; admin</a>
   </nav>
-</header>
+  <div class="sidefoot">
+    <span class="who" id="whoAmI"></span>
+    <span class="sync"><span id="syncDot" class="dot"></span><span id="syncTxt">Connecting…</span></span>
+    <button class="btn" id="exportBtn" type="button" hidden>Export to Excel</button><button class="btn" id="installBtn" type="button" hidden>Install desktop app</button><button class="btn" id="widgetBtn" type="button" hidden>Desktop widget</button>
+    <button class="btn" id="logoutBtn" type="button">Log out</button>
+  </div>
+</aside>
 <main>
 <div class="banner" id="banner"></div>
-<div class="banner" id="seedBar" style="background:var(--soft);color:var(--ink);border:2px solid var(--em)"></div>
+<div class="banner" id="seedBar" style="background:var(--emSoft);color:var(--ink);border:1px solid #bfdbfe"></div>
 
 <style>
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));border:2px solid var(--ink);border-radius:14px;overflow:hidden;margin-bottom:22px}
-.kpi{padding:16px 18px;border-inline-end:1px solid var(--line)}.kpi:last-child{border:0}
-.kpi b{display:block;font-size:clamp(26px,3vw,36px);font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}.kpi span{font-size:14px;color:var(--mute)}
-.kpi.hl{background:var(--em);color:#fff}.kpi.hl span{color:#e6fff4}.kpi.pk{background:var(--pink);color:var(--pinkInk)}.kpi.pk span{color:inherit}
-.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr));gap:22px}
-.card{border:1px solid var(--line);border-radius:14px;padding:18px 20px}.card h3{margin-bottom:4px}.card .sub{font-size:14px;color:var(--mute);margin:0 0 14px}
-.bars{display:grid;gap:12px}.bar{display:grid;grid-template-columns:7.5em minmax(0,1fr) 5.5em;gap:10px;align-items:center;font-size:14px}
-.track{height:22px;background:var(--soft);border-radius:6px;position:relative;overflow:hidden;display:flex}
-.track i{display:block;height:100%}.track .tgt{position:absolute;inset-block:0;width:2px;background:var(--ink)}
-.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin-top:12px}.legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-inline-end:5px;vertical-align:-1px}
-.list{list-style:none;margin:0;padding:0}.list li{display:flex;gap:10px;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid var(--line);font-size:15px}
-.list li button{all:unset;cursor:pointer;font-weight:600}.list li button:hover{text-decoration:underline}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-bottom:20px}
+.tile{display:block;background:var(--card);border:1px solid var(--line);border-left:5px solid var(--line);border-radius:12px;padding:16px 18px;text-decoration:none;color:var(--ink)}
+.tile:hover{box-shadow:0 2px 10px rgb(15 23 42/.08)}
+.tile b{display:block;font-size:34px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}
+.tile span{display:block;font-weight:600;margin-top:4px}.tile small{display:block;color:var(--mute);font-size:13px;margin-top:2px}
+.tile.bad{border-left-color:var(--bad)}.tile.bad b{color:var(--bad)}
+.tile.warn{border-left-color:#f59e0b}.tile.warn b{color:var(--warn)}
+.tile.info{border-left-color:var(--em)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 20px}
+.card h3{margin-bottom:2px}.card .sub{font-size:13px;color:var(--mute);margin:0 0 14px}
+.big{font-size:30px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.1}
+.prog{height:12px;background:var(--soft);border-radius:99px;overflow:hidden;margin:10px 0 4px}.prog i{display:block;height:100%;background:var(--em);border-radius:99px}
+.rows{display:grid;gap:10px;margin-top:14px}
+.rw{display:grid;grid-template-columns:7.5em minmax(0,1fr) auto;gap:10px;align-items:center;font-size:14px}
+.rw .bar{height:10px;background:var(--soft);border-radius:99px;overflow:hidden}.rw .bar i{display:block;height:100%;border-radius:99px;background:var(--em)}
+.mini{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px}
+.mini div{background:var(--soft);border-radius:10px;padding:10px 12px}.mini b{display:block;font-size:22px;font-variant-numeric:tabular-nums}.mini span{font-size:13px;color:var(--mute)}
+.list{list-style:none;margin:0;padding:0}.list li{display:flex;gap:10px;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px}
+.list li:last-child{border-bottom:0}
+.list li button{all:unset;cursor:pointer;font-weight:600;color:var(--ink)}.list li button:hover{text-decoration:underline}
+.empty-note{color:var(--mute);font-size:14px;margin:6px 0}
 </style>
 <section class="view" id="v-dashboard">
-  <div class="head"><div><h2 id="dashTitle">Dashboard</h2><p class="mute" id="dashSub"></p></div></div>
-  <div class="kpis" id="kpis"></div>
+  <div class="head"><div><h2 id="dashTitle">What needs attention</h2><p class="mute" id="dashSub"></p></div></div>
+  <div class="tiles" id="attn"></div>
   <div class="grid2">
-    <div class="card"><h3>Target vs achievement by region (₹ Cr)</h3><p class="sub">Service + Opex + Capex achievement against total target, from the latest tracker upload.</p><div class="bars" id="tgtBars"></div>
-      <div class="legend"><span><i style="background:var(--em)"></i>Service</span><span><i style="background:#7dd3b0"></i>Opex + Capex</span><span><i style="background:var(--ink);width:3px"></i>Target</span></div></div>
-    <div class="card"><h3>Contract status by region</h3><p class="sub">Live count of SIDs from the install base.</p><div class="bars" id="segBars"></div><div class="legend" id="segLegend"></div></div>
-    <div class="card"><h3>Renewals due in the next 90 days</h3><p class="sub">AMC end or warranty expiry, LIVE sites only.</p><ul class="list" id="dueList"></ul></div>
-    <div class="card"><h3>Outstanding receivables by ageing</h3><p class="sub">From the AR sheet of the latest tracker upload.</p><div class="bars" id="arBars"></div></div>
+    <div class="card"><h3>Target vs achievement</h3><p class="sub">FY26-27, from the latest tracker upload</p><div id="tgtBox"></div></div>
+    <div class="card"><h3>Receivables outstanding</h3><p class="sub">From the AR sheet, by age</p><div id="arBox"></div></div>
+    <div class="card"><h3>Next renewals (90 days)</h3><p class="sub">AMC end or warranty expiry, LIVE sites. Click a name to open it.</p><ul class="list" id="dueList"></ul></div>
+    <div class="card"><h3>Install base at a glance</h3><p class="sub">Counted like the Contract Status table in the tracker</p><div class="mini" id="kpis"></div></div>
   </div>
 </section>
 
 <style>
 .filters{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
-.filters input,.filters select,.form input,.form select,.form textarea{min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-size:16px}
-.filters input[type=search]{flex:1 1 260px}.filters select{flex:0 1 170px}
-table.t{width:100%;border-collapse:collapse;font-size:15px}
-.t th{text-align:start;font-size:13px;color:var(--mute);font-weight:600;padding:8px 10px;border-bottom:2px solid var(--ink);white-space:nowrap;cursor:pointer;user-select:none}
-.t td{padding:10px;border-bottom:1px solid var(--line);vertical-align:top}.t tbody tr{cursor:pointer}.t tbody tr:hover{background:var(--soft)}
-.t td.acc{font-weight:600}.pager{display:flex;gap:10px;align-items:center;justify-content:end;margin-top:12px;font-size:14px}
+.filters input,.filters select,.form input,.form select,.form textarea{min-height:42px;padding:8px 12px;border:1px solid #d1d5db;border-radius:8px;background:var(--card);font-size:15px}
+.filters input[type=search]{flex:1 1 280px}.filters select{flex:0 1 190px}
+.tablecard{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+table.t{width:100%;border-collapse:collapse;font-size:14px}
+.t th{text-align:start;font-size:12.5px;color:var(--mute);font-weight:600;padding:10px 14px;border-bottom:1px solid var(--line);background:#f9fafb;white-space:nowrap;cursor:pointer;user-select:none}
+.t td{padding:11px 14px;border-bottom:1px solid var(--line);vertical-align:top}.t tbody tr{cursor:pointer}.t tbody tr:hover{background:#f9fafb}
+.t tbody tr:last-child td{border-bottom:0}
+.t td.acc{font-weight:600}#ibTable td:nth-child(3),#ibTable td:nth-child(5){white-space:nowrap}.pager{display:flex;gap:10px;align-items:center;justify-content:end;margin-top:12px;font-size:14px}
 .empty{padding:40px;text-align:center;color:var(--mute)}
 </style>
 <section class="view" id="v-install-base">
-  <div class="head"><div><h2>Install base</h2><p class="mute" id="ibCount"></p></div><div class="act"><label class="btn" id="impLbl" style="display:inline-grid;place-items:center">Import from Excel<input type="file" id="impFile" accept=".xlsx,.xls,.csv" hidden></label><a class="btn pri" href="#add-sid" style="display:inline-grid;place-items:center;text-decoration:none">+ Add SID</a></div></div>
+  <div class="head"><div><h2>All SIDs</h2><p class="mute" id="ibCount"></p></div><div class="act"><label class="btn" id="impLbl" style="display:inline-grid;place-items:center">Import from Excel<input type="file" id="impFile" accept=".xlsx,.xls,.csv" hidden></label><a class="btn pri" href="#add-sid" style="display:inline-grid;place-items:center;text-decoration:none">+ Add SID</a></div></div>
   <div class="filters">
-    <input type="search" id="q" placeholder="Search SID, account, licence, site ID, engineer…" aria-label="Search install base">
-    <select id="fRegion" aria-label="Region"></select><select id="fProduct" aria-label="Product"></select>
-    <select id="fSeg" aria-label="Contract status"></select><select id="fStatus" aria-label="Install base status"></select>
+    <input type="search" id="q" placeholder="Search by SID, customer, licence or engineer" aria-label="Search SIDs">
+    <select id="fRegion" aria-label="Region"></select><select id="fSeg" aria-label="Contract status"></select>
+    <select id="fProduct" aria-label="Product" hidden></select><select id="fStatus" aria-label="Install base status" hidden></select>
   </div>
-  <div class="scroll"><table class="t stack" id="ibTable"><thead><tr>
-    <th data-k="sid">SID</th><th data-k="account">Account</th><th data-k="region">Region</th><th data-k="product">Product</th>
-    <th data-k="segment">Contract</th><th data-k="ibStatus">Status</th><th data-k="expiry">Expiry</th><th data-k="engineer">Engineer</th>
+  <div class="tablecard scroll"><table class="t stack" id="ibTable"><thead><tr>
+    <th data-k="sid">SID</th><th data-k="account">Customer</th><th data-k="region">Region</th>
+    <th data-k="segment">Contract</th><th data-k="expiry">Expiry</th><th data-k="ibStatus">Status</th>
   </tr></thead><tbody></tbody></table></div>
   <div class="pager"><span id="pgInfo" class="mute"></span><button class="btn" id="pgPrev" type="button">Previous</button><button class="btn" id="pgNext" type="button">Next</button></div>
 </section>
 
 <section class="view" id="v-accounts">
-  <div class="head"><div><h2>Accounts</h2><p class="mute">Every customer with their SIDs, revenue, receivables and next renewal in one row.</p></div></div>
-  <div class="filters"><input type="search" id="aq" placeholder="Search account or site ID…" aria-label="Search accounts"><select id="aRegion" aria-label="Region"></select>
+  <div class="head"><div><h2>Customers</h2><p class="mute">Each customer with their SIDs, revenue and money outstanding. Click one for details.</p></div></div>
+  <div class="filters"><input type="search" id="aq" placeholder="Search customer or site ID" aria-label="Search customers"><select id="aRegion" aria-label="Region"></select>
     <select id="aSort" aria-label="Sort"><option value="sids">Most SIDs</option><option value="rev">Highest revenue FY26-27</option><option value="ar">Highest outstanding</option><option value="due">Next renewal</option><option value="name">Name A–Z</option></select></div>
-  <div class="scroll"><table class="t stack" id="accTable"><thead><tr><th>Account</th><th>Region</th><th class="num">SIDs</th><th>Products</th><th class="num">Revenue FY26-27</th><th class="num">Outstanding</th><th>Next renewal</th></tr></thead><tbody></tbody></table></div>
+  <div class="tablecard scroll"><table class="t stack" id="accTable"><thead><tr><th>Customer</th><th>Region</th><th class="num">SIDs</th><th>Products</th><th class="num">Revenue FY26-27</th><th class="num">Outstanding</th><th>Next renewal</th></tr></thead><tbody></tbody></table></div>
 </section>
 
 <style>
-.board{display:grid;grid-template-columns:repeat(4,minmax(240px,1fr));gap:14px;overflow-x:auto;padding-bottom:6px}
-.col{background:var(--soft);border-radius:14px;padding:12px;min-height:200px}.col h3{font-size:15px;display:flex;justify-content:space-between;margin:2px 4px 10px}
+.board{display:grid;grid-template-columns:repeat(4,minmax(230px,1fr));gap:14px;overflow-x:auto;padding-bottom:6px}
+.col{background:#eef1f5;border-radius:12px;padding:12px;min-height:200px}.col h3{font-size:14px;display:flex;justify-content:space-between;margin:2px 4px 10px}
 .col.od{background:var(--pink)}.col.od h3{color:var(--pinkInk)}
-.rc{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px;cursor:pointer;font-size:14px}
-.rc b{display:block;font-size:15px}.rc .meta{display:flex;justify-content:space-between;gap:8px;margin-top:6px;color:var(--mute);flex-wrap:wrap}
+.rc{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px;cursor:pointer;font-size:13.5px}
+.rc:hover{box-shadow:0 2px 8px rgb(15 23 42/.08)}
+.rc b{display:block;font-size:14.5px}.rc .meta{display:flex;justify-content:space-between;gap:8px;margin-top:6px;color:var(--mute);flex-wrap:wrap}
 </style>
 <section class="view" id="v-renewals">
-  <div class="head"><div><h2>Renewal pipeline</h2><p class="mute">LIVE SIDs grouped by when their AMC or warranty ends. Click a card to log a follow-up or update the contract.</p></div>
+  <div class="head"><div><h2>Renewals due</h2><p class="mute">LIVE SIDs by when their AMC or warranty ends. Click a card to renew it or log a follow-up.</p></div>
     <div class="act"><select id="rRegion" class="btn" aria-label="Region"></select></div></div>
   <div class="board" id="board"></div>
 </section>
 
 <section class="view" id="v-follow-ups">
-  <div class="head"><div><h2>Follow-ups</h2><p class="mute">Calls, visits and renewal chases logged against accounts and SIDs.</p></div>
+  <div class="head"><div><h2>Follow-ups</h2><p class="mute">Calls, visits and renewal chases. Log new ones from any SID or customer.</p></div>
     <div class="act"><select id="fuShow" class="btn" aria-label="Show"><option value="open">Open</option><option value="done">Done</option><option value="all">All</option></select></div></div>
-  <div class="scroll"><table class="t stack" id="fuTable"><thead><tr><th>Due</th><th>Account</th><th>SID</th><th>Type</th><th>Note</th><th>By</th><th></th></tr></thead><tbody></tbody></table></div>
+  <div class="tablecard scroll"><table class="t stack" id="fuTable"><thead><tr><th>Due</th><th>Customer</th><th>SID</th><th>Type</th><th>Note</th><th>By</th><th></th></tr></thead><tbody></tbody></table></div>
 </section>
 
 <style>
-.form{max-width:980px}.form fieldset{border:1px solid var(--line);border-radius:14px;padding:16px 18px 18px;margin:0 0 16px}
-.form legend{font-weight:800;padding:0 6px}.fg{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px 14px}
-.form label{display:grid;gap:4px;font-size:14px;font-weight:600}.form label small{font-weight:400;color:var(--mute)}
+.form{max-width:900px}.form fieldset{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px 18px;margin:0 0 16px}
+.form legend{font-weight:700;padding:0 6px}.fg{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px 14px}
+.form label{display:grid;gap:4px;font-size:13.5px;font-weight:600}.form label small{font-weight:400;color:var(--mute)}
 .form .req::after{content:" *";color:var(--bad)}.form .wide{grid-column:1/-1}.form textarea{min-height:70px}
-.hint{font-size:13px;font-weight:500;min-height:1.2em}.hint.bad{color:var(--bad)}.hint.ok{color:var(--em2)}
-.formbar{position:sticky;bottom:0;background:var(--bg);border-top:2px solid var(--ink);padding:12px 0;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
-.chk{display:flex!important;grid-template-columns:none!important;gap:8px!important;align-items:center;font-weight:500!important}.chk input{min-height:auto;width:20px;height:20px}
-</style>
-<style>
-[hidden]{display:none!important}
-.adm{display:grid;gap:16px;max-width:980px}.adm p{margin:0 0 12px;font-size:15px}.adm .list{margin:0 0 12px}
-.adm input[type=date]{min-height:40px;padding:4px 10px;border:1px solid var(--line);border-radius:10px;font:inherit}
+.form details{background:var(--card);border:1px solid var(--line);border-radius:12px;margin:0 0 16px}
+.form details>summary{cursor:pointer;padding:14px 18px;font-weight:700;list-style:none}.form details>summary::before{content:"▸ ";color:var(--mute)}.form details[open]>summary::before{content:"▾ "}
+.form details>summary small{font-weight:400;color:var(--mute)}
+.form details fieldset{border:0;border-top:1px solid var(--line);border-radius:0;margin:0}
+.hint{font-size:13px;font-weight:500;min-height:1.2em}.hint.bad{color:var(--bad)}.hint.ok{color:var(--good)}
+.formbar{position:sticky;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:12px 0;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.chk{display:flex!important;grid-template-columns:none!important;gap:8px!important;align-items:center;font-weight:500!important}.chk input{min-height:auto;width:18px;height:18px}
+#admBody{display:grid;gap:16px;max-width:900px}#admBody p{margin:0 0 12px;font-size:14.5px}#admBody .list{margin:0 0 12px}
+#admBody input[type=date]{min-height:40px;padding:4px 10px;border:1px solid #d1d5db;border-radius:8px;font:inherit}
+.steps{margin:0 0 12px;padding-left:20px;font-size:14.5px}.steps li{margin:4px 0}
 </style>
 <section class="view" id="v-admin">
-  <div class="head"><div><h2>Admin</h2><p class="mute">Daily and monthly updates. Only the master admin sees this page; the team sees every change within a minute.</p></div></div>
-  <div class="adm" id="admBody">
-    <div class="card"><h3>Install base (daily)</h3><p class="sub" id="admSids"></p>
-      <p>One SID: <a href="#add-sid">+ Add SID</a>. To change or delete one, open it from <a href="#install-base">Install base</a> and use <b>Edit</b> or <b>Delete</b>. When a lapsed warranty or AMC is renewed and invoiced, open the SID and use <b>Renew AMC</b>: same SID, new dates, invoice saved to its history.</p>
-      <p>Many at once: upload the latest W2 Tracker (or any sheet laid out like <i>Install Base</i>). New SIDs are added; in the next step you can tick a box to also overwrite SIDs whose details changed.</p>
-      <button class="btn pri" type="button" id="admImpIB">Upload install base from Excel</button></div>
-    <div class="card"><h3>Targets, invoices, AMC POs, AR, sales orders, team (monthly)</h3><p class="sub" id="admAsOf"></p>
-      <p>Upload the latest W2 Tracker workbook. The CRM reads the <i>Region Wise Achievement</i>, <i>Invoice Report</i>, <i>AMC PO</i>, <i>AR</i>, <i>Sales Orders</i>, <i>Service Bill</i> and <i>Team</i> sheets and shows you what it found. Nothing changes until you click <b>Save</b>.</p>
+  <div class="head"><div><h2>Upload &amp; admin</h2><p class="mute">Only the admin sees this page. Everyone sees your changes within a minute.</p></div></div>
+  <div id="admBody">
+    <div class="card"><h3>1. Monthly figures (targets, invoices, receivables)</h3><p class="sub" id="admAsOf"></p>
+      <ol class="steps"><li>Click <b>Choose tracker workbook</b> and pick the latest W2 Tracker Excel.</li><li>Check the numbers it shows.</li><li>Click <b>Save and replace these figures</b>.</li></ol>
       <label class="btn pri" style="display:inline-grid;place-items:center">Choose tracker workbook<input type="file" id="admFigFile" accept=".xlsx,.xlsm,.xls" hidden></label>
       <div id="admFigPrev" style="margin-top:14px"></div></div>
+    <div class="card"><h3>2. Install base (SIDs)</h3><p class="sub" id="admSids"></p>
+      <p>Upload the tracker to add new SIDs in one go. To change one SID, open it from <a href="#install-base">All SIDs</a> and use <b>Edit</b>. For a renewal after warranty or AMC ended, open the SID and click <b>Renew AMC</b>.</p>
+      <button class="btn pri" type="button" id="admImpIB">Upload install base from Excel</button></div>
     <div class="card"><h3>Who can do what</h3>
-      <ul class="list"><li><span>Admin password</span><b>Everything: add, edit, delete and import SIDs; monthly figures</b></li><li><span>Team password</span><b>View everything, add and close follow-ups, export to Excel</b></li></ul>
-      <p class="sub">Change either password in Cloudflare (Pages project → Settings → Variables and secrets), then redeploy. Everyone who used that password is logged out.</p></div>
+      <ul class="list"><li><span>Admin password</span><b>Everything: add, edit, renew and import SIDs; upload figures</b></li><li><span>Team password</span><b>See everything, log and close follow-ups, export to Excel</b></li></ul>
+      <p class="sub">Change either password in Cloudflare (Pages project → Settings → Variables and secrets), then redeploy. Everyone using that password is logged out.</p></div>
   </div>
 </section>
 
 <section class="view" id="v-add-sid">
-  <div class="head"><div><h2 id="formTitle">Add a SID</h2><p class="mute">Saves straight into the shared install base. Pick an existing account and its site details fill in for you.</p></div></div>
+  <div class="head"><div><h2 id="formTitle">Add a SID</h2><p class="mute">Fill the main details. Everything else is optional under “More details”.</p></div></div>
   <form class="form" id="sidForm" novalidate autocomplete="off">
-    <fieldset><legend>Identity</legend><div class="fg">
+    <fieldset><legend>Main details</legend><div class="fg">
       <label><span class="req">SID</span><input name="sid" id="fSid" placeholder="S0001/31234"><span class="hint" id="sidHint"></span></label>
       <label class="chk"><input type="checkbox" id="noSid"> SID not assigned yet (pending installation)</label>
-      <label class="wide"><span class="req">Account</span><input name="account" list="dlAccount" placeholder="Start typing an account name"><span class="hint" id="accHint"></span></label>
-      <label>Site ID / SAC code<input name="siteId" placeholder="SAC12345"></label><label>Synonyms<input name="synonyms"></label>
+      <label class="wide"><span class="req">Customer</span><input name="account" list="dlAccount" placeholder="Start typing a customer name"><span class="hint" id="accHint"></span></label>
       <label><span class="req">Zone</span><select name="zone"></select></label><label><span class="req">Region</span><select name="region"></select></label>
-      <label>Location<input name="location" list="dlLocation"></label><label>Site<input name="site"></label>
+      <label><span class="req">Product</span><select name="product"></select></label><label>INF Engineer<input name="engineer" list="dlPeople"></label>
+      <label><span class="req">Contract status</span><select name="segment"></select></label><label><span class="req">Install base status</span><select name="ibStatus"></select></label>
+      <label>Install date<input name="installDate" type="date"></label><label>Warranty expiry<input name="warrantyEnd" type="date"><small>Auto: install date + 12 months</small></label>
+      <label>AMC start<input name="amcStart" type="date"></label><label>No. of months<input name="months" type="number" min="1" inputmode="numeric"></label>
+      <label>AMC end<input name="amcEnd" type="date"><small>Auto: start + months</small></label>
     </div></fieldset>
-    <fieldset><legend>Ownership</legend><div class="fg">
-      <label>Inf (service owner)<input name="inf" list="dlPeople"></label><label>INF Engineer<input name="engineer" list="dlPeople"></label>
+    <details><summary>More details <small>— site, people, licence, PO and invoice (optional)</small></summary>
+    <fieldset><legend>Site &amp; people</legend><div class="fg">
+      <label>Site ID / SAC code<input name="siteId" placeholder="SAC12345"></label><label>Synonyms<input name="synonyms"></label>
+      <label>Location<input name="location" list="dlLocation"></label><label>Site<input name="site"></label>
+      <label>Inf (service owner)<input name="inf" list="dlPeople"></label>
       <label>Group leader<input name="gl" list="dlGl"></label><label>Team leader<input name="tl" list="dlTl"></label>
       <label>Strategy<select name="strategy"></select></label><label>Industry<select name="industry"></select></label>
     </div></fieldset>
-    <fieldset><legend>Product &amp; licence</legend><div class="fg">
-      <label><span class="req">Product</span><select name="product"></select></label><label>Licence No<input name="license" placeholder="L58135…"></label>
+    <fieldset><legend>Licence &amp; setup</legend><div class="fg">
+      <label>Licence No<input name="license" placeholder="L58135…"></label>
       <label>Type of sales<select name="typeOfSales"></select></label><label>Version No.<input name="version"></label>
       <label>No. of instruments<input name="instruments" type="number" min="0" inputmode="numeric"></label>
       <label>LIMS<select name="lims"></select></label><label>Parallel network<select name="parallelNet"></select></label>
       <label>MDR<select name="mdr"></select></label><label>ReportSet<select name="reportSet"></select></label><label>eSign<select name="esign"></select></label>
     </div></fieldset>
-    <fieldset><legend>Dates &amp; contract</legend><div class="fg">
-      <label>Install date<input name="installDate" type="date"></label><label>Warranty expiry<input name="warrantyEnd" type="date"><small>Auto: install date + 12 months</small></label>
-      <label>AMC start<input name="amcStart" type="date"></label><label>No. of months<input name="months" type="number" min="1" inputmode="numeric"></label>
-      <label>AMC end<input name="amcEnd" type="date"><small>Auto: start + months</small></label><label>FY<input name="fy" placeholder="FY 26-27"></label>
-      <label><span class="req">Contract status</span><select name="segment"></select></label><label><span class="req">Install base status</span><select name="ibStatus"></select></label>
+    <fieldset><legend>Contract extras</legend><div class="fg">
+      <label>FY<input name="fy" placeholder="FY 26-27"></label>
       <label>Active<select name="active"></select></label><label>Status<select name="status"></select></label>
       <label class="wide">Contract remarks<input name="contractRemarks"></label>
     </div></fieldset>
@@ -212,37 +248,41 @@ table.t{width:100%;border-collapse:collapse;font-size:15px}
       <label class="wide">Pending installation remarks<textarea name="pendingRemarks"></textarea></label>
       <label class="wide">Removed remarks<input name="removedRemarks"></label>
     </div></fieldset>
+    </details>
     <div class="formbar"><button class="btn pri" type="submit" id="saveBtn">Save SID</button><button class="btn" type="button" id="saveNew">Save &amp; add another</button>
       <button class="btn ghost" type="button" id="resetBtn">Clear</button><span class="hint" id="formMsg" role="status"></span></div>
   </form>
   <datalist id="dlAccount"></datalist><datalist id="dlLocation"></datalist><datalist id="dlPeople"></datalist><datalist id="dlGl"></datalist><datalist id="dlTl"></datalist>
 </section>
 </main>
+</div>
 
 <style>
-.scrim{position:fixed;inset:0;background:rgb(0 0 0/.35);z-index:40;display:none}.scrim.on{display:block}
-.drawer{position:fixed;inset-block:0;inset-inline-end:0;width:min(640px,100%);background:var(--bg);z-index:41;transform:translateX(100%);transition:transform .2s;display:flex;flex-direction:column;border-inline-start:2px solid var(--ink)}
-.drawer.on{transform:none}.dh{padding:16px 20px;border-bottom:1px solid var(--line);display:flex;gap:10px;align-items:start}.dh h3{font-size:22px;font-weight:800}
-.db{padding:16px 20px;overflow-y:auto;flex:1}.dl{display:grid;grid-template-columns:11em minmax(0,1fr);gap:6px 12px;font-size:15px;margin:0 0 18px}.dl dt{color:var(--mute)}.dl dd{margin:0;overflow-wrap:anywhere}
-.db h4{margin:18px 0 8px;font-size:15px;border-bottom:2px solid var(--ink);padding-bottom:4px}
-.note{display:grid;gap:8px;margin-top:8px}.note .row{display:flex;gap:8px;flex-wrap:wrap}.note select,.note input,.note textarea{min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-size:16px}
+.scrim{position:fixed;inset:0;background:rgb(15 23 42/.4);z-index:40;display:none}.scrim.on{display:block}
+.drawer{position:fixed;inset-block:0;inset-inline-end:0;width:min(620px,100%);background:var(--card);z-index:41;transform:translateX(100%);transition:transform .2s;display:flex;flex-direction:column;box-shadow:-8px 0 30px rgb(15 23 42/.15)}
+.drawer.on{transform:none}.dh{padding:16px 20px;border-bottom:1px solid var(--line);display:flex;gap:10px;align-items:start}.dh h3{font-size:20px;font-weight:700}
+.db{padding:16px 20px;overflow-y:auto;flex:1}.dl{display:grid;grid-template-columns:11em minmax(0,1fr);gap:6px 12px;font-size:14px;margin:0 0 18px}.dl dt{color:var(--mute)}.dl dd{margin:0;overflow-wrap:anywhere}
+.db details.all{margin:0 0 14px}.db details.all summary{cursor:pointer;font-weight:600;color:var(--em2);margin:4px 0 10px}
+.db h4{margin:20px 0 8px;font-size:14px;text-transform:uppercase;letter-spacing:.04em;color:var(--mute);border-bottom:1px solid var(--line);padding-bottom:6px}
+.db .kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.db .kpi{background:var(--soft);border-radius:10px;padding:10px 12px}.db .kpi b{display:block;font-size:20px}.db .kpi span{font-size:13px;color:var(--mute)}.db .kpi.pk{background:var(--pink);color:var(--pinkInk)}
+.note{display:grid;gap:8px;margin-top:8px}.note .row{display:flex;gap:8px;flex-wrap:wrap}.note select,.note input,.note textarea{min-height:42px;padding:8px 12px;border:1px solid #d1d5db;border-radius:8px;background:var(--card);font-size:15px}
 .note textarea{min-height:60px}.confirm{background:var(--pink);color:var(--pinkInk);border-radius:10px;padding:10px 12px;display:none;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}
 </style>
 
 <style>
-body.widget .top,body.widget main{display:none}
-#widget{display:none;height:100vh;flex-direction:column;background:var(--bg);overflow:hidden}
+body.widget .app{display:none}
+#widget{display:none;height:100vh;flex-direction:column;background:var(--card);overflow:hidden}
 body.widget #widget{display:flex}
-.wh{display:flex;align-items:center;gap:10px;padding:12px 14px;background:var(--em);color:#fff;app-region:drag;-webkit-app-region:drag;user-select:none}
-.wh b{font-size:16px;font-weight:800;flex:1}.wh .mark{width:28px;height:28px;border-radius:7px;background:#fff;color:var(--em);font-size:13px}
-.wh button{app-region:no-drag;-webkit-app-region:no-drag;min-height:32px;padding:0 10px;border-radius:8px;border:1px solid rgb(255 255 255/.5);background:transparent;color:#fff;font-weight:600;cursor:pointer;font-size:13px}
+.wh{display:flex;align-items:center;gap:10px;padding:12px 14px;background:var(--side);color:#fff;app-region:drag;-webkit-app-region:drag;user-select:none}
+.wh b{font-size:16px;font-weight:700;flex:1}.wh .mark{width:28px;height:28px;border-radius:7px;font-size:13px}
+.wh button{app-region:no-drag;-webkit-app-region:no-drag;min-height:32px;padding:0 10px;border-radius:8px;border:1px solid rgb(255 255 255/.4);background:transparent;color:#fff;font-weight:600;cursor:pointer;font-size:13px}
 .wb{flex:1;overflow-y:auto;padding:12px 14px 6px}
-.wk{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:2px solid var(--ink);border-radius:12px;overflow:hidden;margin-bottom:12px}
+.wk{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-bottom:12px}
 .wk div{padding:8px 10px;border-inline-end:1px solid var(--line);border-bottom:1px solid var(--line)}.wk div:nth-child(3n){border-inline-end:0}.wk div:nth-child(n+4){border-bottom:0}
-.wk b{display:block;font-size:22px;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}.wk span{font-size:12px;color:var(--mute);line-height:1.25;display:block}
+.wk b{display:block;font-size:22px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}.wk span{font-size:12px;color:var(--mute);line-height:1.25;display:block}
 .wk .pk{background:var(--pink);color:var(--pinkInk)}.wk .pk span{color:inherit}
 .wt{font-size:13px;font-weight:700;margin:12px 0 6px;display:flex;justify-content:space-between}.wt span{color:var(--mute);font-weight:500}
-.wprog{height:12px;border-radius:6px;background:var(--soft);overflow:hidden}.wprog i{display:block;height:100%;background:var(--em)}
+.wprog{height:10px;border-radius:6px;background:var(--soft);overflow:hidden}.wprog i{display:block;height:100%;background:var(--em)}
 .wl{list-style:none;margin:0;padding:0}.wl li{display:flex;gap:8px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line);font-size:13px;cursor:pointer}
 .wl li:hover{background:var(--soft)}.wl li .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}.wl li .s{color:var(--mute);font-size:12px;white-space:nowrap}
 .wf{padding:6px 14px 10px;font-size:12px;color:var(--mute);display:flex;gap:6px;align-items:center}
@@ -273,7 +313,7 @@ const FIELDS=[["zone","Zone"],["region","Region"],["sid","SID"],["inf","Inf"],["
 const LBL=Object.fromEntries(FIELDS);
 const DEF={zone:["W2-NG","W2-SG"],region:["W2-MP","W2-NG","W2-SG-ANK","W2-SG-BDR","W2-SG-SRT","W2-SG-VAP"],product:["iPkg","CS","Full CS","LabSolution CS","Lab Solutions"],segment:["AMC","AMC Renewal","AMC Past Contract","WAR","WAR Expiry","Un Touched","Pending Installation","Removed"],ibStatus:["LIVE","Pending Installation","Moved to other network","Plant Shutdown","Toshvin Server"],active:["Yes","No"],status:["Open","Close"],lims:["Yes","No"],parallelNet:["Yes","No"],mdr:["Yes","No"],reportSet:["Yes","No"],esign:["Yes","No"],strategy:[],industry:[],typeOfSales:[]};
 const REQ=["account","zone","region","product","segment","ibStatus"];
-const SEGC={"AMC":"#00a86b","AMC Renewal":"#5fd3a4","AMC Past Contract":"#b8e9d4","WAR":"#2b7fff","WAR Expiry":"#a9c8ff","Un Touched":"#ffb3c6","Pending Installation":"#f59e0b","Removed":"#8a8f8d"};
+const SEGC={"AMC":"#059669","AMC Renewal":"#34d399","AMC Past Contract":"#a7f3d0","WAR":"#2563eb","WAR Expiry":"#93c5fd","Un Touched":"#f87171","Pending Installation":"#f59e0b","Removed":"#9ca3af"};
 
 /* dates & numbers */
 const today=()=>{const d=new Date();d.setHours(0,0,0,0);return d};
@@ -314,30 +354,32 @@ function buildAccounts(){
 
 /* ---------- dashboard ---------- */
 function renderDash(){
-  const R=rows(), sn=S.snap;
-  const live=R.filter(isLiveX).length, amc=R.filter(r=>r.segment==='AMC').length, amcRen=R.filter(r=>r.segment==='AMC Renewal').length;
-  const due90=R.filter(r=>{const n=days(expiryOf(r));return r.ibStatus==='LIVE'&&n!=null&&n>=0&&n<=90});
-  const overdue=R.filter(r=>{const n=days(expiryOf(r));return r.ibStatus==='LIVE'&&n!=null&&n<0&&/AMC|WAR/.test(r.segment||'')&&r.segment!=='AMC Past Contract'}).length;
-  const ar=(sn?.ar||[]).reduce((s,x)=>s+(+x.outstanding||0),0);
-  let T=0,A=0;for(const t of sn?.targets||[]){T+=t.svcTarget+t.salesTarget;A+=t.svcAch+t.svcBill+t.opex+t.capex}
+  const R=rows(), sn=S.snap, seg=s=>R.filter(r=>r.segment===s).length;
+  const live=R.filter(isLiveX).length;
+  const L=R.filter(r=>r.ibStatus==='LIVE'&&r.segment!=='Removed').map(r=>({r,e:expiryOf(r),n:days(expiryOf(r))})).filter(x=>x.n!=null);
+  const due30=L.filter(x=>x.n>=0&&x.n<=30), due90=L.filter(x=>x.n>=0&&x.n<=90).sort((a,b)=>a.n-b.n);
+  const lapsed=L.filter(x=>x.n<0&&['AMC','AMC Renewal','WAR','WAR Expiry'].includes(x.r.segment));
+  const open=S.acts.filter(a=>!a.done), od=open.filter(a=>(days(a.due)??1)<0).length;
+  $('#dashSub').textContent=R.length?`${R.length} SIDs · ${live} LIVE${sn?.asOf?` · figures as of ${fd(sn.asOf)}`:''}`:'No SIDs yet. Upload the tracker on the “Upload & admin” page.';
+  const tile=(n,cls,label,note,href)=>`<a class="tile ${cls}" href="${href}"><b>${esc(n)}</b><span>${esc(label)}</span><small>${esc(note)}</small></a>`;
+  $('#attn').innerHTML=tile(lapsed.length,lapsed.length?'bad':'','Lapsed, still LIVE','AMC or warranty ended — chase renewal','#renewals')
+    +tile(due30.length,due30.length?'warn':'','Due in 30 days','AMC or warranty ending soon','#renewals')
+    +tile(due90.length,'info','Due in 90 days','Plan these renewals','#renewals')
+    +tile(open.length,od?'bad':'','Open follow-ups',od?`${od} overdue`:'Nothing overdue','#follow-ups');
+  let T=0,A=0;for(const t of sn?.targets||[]){T+=(+t.svcTarget||0)+(+t.salesTarget||0);A+=(+t.svcAch||0)+(+t.svcBill||0)+(+t.opex||0)+(+t.capex||0)}
   const pct=T?Math.round(A/T*100):0;
-  $('#dashTitle').textContent=sn?`FY26-27 at ${pct}% of target — ₹${(T-A).toFixed(2)} Cr still to close`:'Dashboard';
-  $('#dashSub').textContent=`${R.length} SIDs across ${new Set(R.map(acctKey)).size} accounts · targets and AR as of ${fd(sn?.asOf)}`;
-  $('#kpis').innerHTML=[['hl',R.length,'SIDs in install base'],['',live,'LIVE installations'],['',amc,'AMC'],['',amcRen,'AMC Renewal'],['',due90.length,'Renewals due ≤ 90 days'],['pk',overdue,'Contracts lapsed, still LIVE'],['',inr(ar),'Receivables outstanding']]
-    .map(([c,v,l])=>`<div class="kpi ${c}"><b>${esc(v)}</b><span>${esc(l)}</span></div>`).join('');
-  const mx=Math.max(...(sn?.targets||[]).map(t=>Math.max(t.svcTarget+t.salesTarget,t.svcAch+t.opex+t.capex)),0.01);
-  $('#tgtBars').innerHTML=(sn?.targets||[]).map(t=>{const tg=t.svcTarget+t.salesTarget,sv=t.svcAch+t.svcBill,ox=t.opex+t.capex,p=tg?Math.round((sv+ox)/tg*100):0;
-    return`<div class="bar" title="Target ${tg.toFixed(2)} Cr · achieved ${(sv+ox).toFixed(2)} Cr"><span>${esc(t.region)}</span><div class="track"><i style="width:${sv/mx*100}%;background:var(--em)"></i><i style="width:${ox/mx*100}%;background:#7dd3b0"></i><span class="tgt" style="left:${tg/mx*100}%"></span></div><span class="num">${(sv+ox).toFixed(2)} · ${p}%</span></div>`}).join('');
-  const regs=uniq(R.map(r=>r.region)), segs=Object.keys(SEGC).filter(s=>R.some(r=>r.segment===s));
-  const mxr=Math.max(1,...regs.map(g=>R.filter(r=>r.region===g).length));
-  $('#segBars').innerHTML=regs.map(g=>{const rr=R.filter(r=>r.region===g);return`<div class="bar"><span>${esc(g)}</span><div class="track" style="width:${rr.length/mxr*100}%">${segs.map(s=>{const n=rr.filter(r=>r.segment===s).length;return n?`<i title="${esc(s)}: ${n}" style="width:${n/rr.length*100}%;background:${SEGC[s]}"></i>`:''}).join('')}</div><span class="num">${rr.length}</span></div>`}).join('');
-  $('#segLegend').innerHTML=segs.map(s=>`<span><i style="background:${SEGC[s]}"></i>${esc(s)} ${R.filter(r=>r.segment===s).length}</span>`).join('');
-  const dl=due90.sort((a,b)=>expiryOf(a).localeCompare(expiryOf(b))).slice(0,9);
-  $('#dueList').innerHTML=dl.length?dl.map(r=>`<li><button data-sid="${esc(r._id)}">${esc(r.account)}</button><span class="mute" style="flex:1;font-size:13px">${esc(r.sid||'')} · ${esc(r.segment||'')}</span>${expChip(expiryOf(r))}</li>`).join(''):'<li class="mute">Nothing due in the next 90 days.</li>';
-  const ages=['> 200 days','> 180 days','> 120 days','91 - 120 days','61 - 90 days','31 - 60 days','1 - 30 days','Not Due'];
-  const agg={};for(const x of sn?.ar||[]){const k=x.ageing||'Not Due';agg[k]=(agg[k]||0)+(+x.outstanding||0)}
+  $('#tgtBox').innerHTML=T?`<div class="big">${pct}%</div><div class="mute">₹${A.toFixed(2)} Cr achieved of ₹${T.toFixed(2)} Cr · ₹${Math.max(0,T-A).toFixed(2)} Cr to go</div><div class="prog"><i style="width:${Math.min(100,pct)}%"></i></div>
+    <div class="rows">${sn.targets.map(t=>{const tg=(+t.svcTarget||0)+(+t.salesTarget||0),ac=(+t.svcAch||0)+(+t.svcBill||0)+(+t.opex||0)+(+t.capex||0),p=tg?Math.round(ac/tg*100):0;
+      return`<div class="rw" title="Target ₹${tg.toFixed(2)} Cr · achieved ₹${ac.toFixed(2)} Cr"><span>${esc(t.region)}</span><div class="bar"><i style="width:${Math.min(100,p)}%"></i></div><span class="num">${p}%</span></div>`}).join('')}</div>`
+    :'<p class="empty-note">No targets yet. Upload the tracker on the “Upload &amp; admin” page.</p>';
+  const ages=['> 200 days','> 180 days','> 120 days','91 - 120 days','61 - 90 days','31 - 60 days','1 - 30 days','Not Due','Not Due Amount'];
+  const agg={};let ar=0;for(const x of sn?.ar||[]){const k=x.ageing||'Not Due';agg[k]=(agg[k]||0)+(+x.outstanding||0);ar+=+x.outstanding||0}
   const keys=[...ages.filter(a=>agg[a]),...Object.keys(agg).filter(k=>!ages.includes(k))],mxa=Math.max(1,...Object.values(agg));
-  $('#arBars').innerHTML=keys.map(k=>`<div class="bar"><span>${esc(k)}</span><div class="track"><i style="width:${agg[k]/mxa*100}%;background:${/1[28]0|200/.test(k)?'var(--bad)':'var(--em)'}"></i></div><span class="num">${inr(agg[k])}</span></div>`).join('')||'<p class="mute">No receivables.</p>';
+  $('#arBox').innerHTML=keys.length?`<div class="big">${inr(ar)}</div><div class="mute">${(sn.ar||[]).length} open invoices</div><div class="rows">${keys.map(k=>`<div class="rw"><span>${esc(k)}</span><div class="bar"><i style="width:${agg[k]/mxa*100}%;background:${/^> |91|61/.test(k)?'var(--bad)':'var(--em)'}"></i></div><span class="num">${inr(agg[k])}</span></div>`).join('')}</div>`
+    :'<p class="empty-note">No receivables yet. Upload the tracker on the “Upload &amp; admin” page.</p>';
+  $('#dueList').innerHTML=due90.length?due90.slice(0,8).map(({r,e})=>`<li><span style="flex:1"><button data-sid="${esc(r._id)}">${esc(r.account)}</button><br><span class="mute" style="font-size:13px">${esc(r.sid||'')} · ${esc(r.segment||'')}</span></span>${expChip(e)}</li>`).join('')+(due90.length>8?`<li><a href="#renewals">See all ${due90.length} →</a></li>`:''):'<li class="mute">Nothing due in the next 90 days.</li>';
+  $('#kpis').innerHTML=[[R.length,'SIDs'],[live,'LIVE'],[seg('AMC'),'AMC'],[seg('AMC Renewal'),'AMC Renewal'],[seg('WAR'),'Warranty'],[seg('WAR Expiry'),'Warranty expired'],[seg('Un Touched'),'Un Touched'],[seg('AMC Past Contract'),'AMC Past Contract']]
+    .map(([v,l])=>`<div><b>${esc(v)}</b><span>${esc(l)}</span></div>`).join('');
 }
 
 /* ---------- install base table ---------- */
@@ -353,7 +395,7 @@ function renderIB(){
   const P=L.slice(S.page*per,S.page*per+per);
   $('#ibCount').textContent=`${L.length} of ${R.length} SIDs`;
   $$('#ibTable th').forEach(th=>th.textContent=th.textContent.replace(/ [▲▼]$/,'')+(th.dataset.k===k?(d>0?' ▲':' ▼'):''));
-  $('#ibTable tbody').innerHTML=P.length?P.map(r=>`<tr tabindex="0" data-sid="${esc(r._id)}"><td>${r.sid?esc(r.sid):'<span class="chip c-warn">Not assigned</span>'}</td><td class="acc">${esc(r.account)}</td><td>${esc(r.region)}</td><td>${esc(r.product)}</td><td>${segChip(r.segment)}</td><td>${r.ibStatus==='LIVE'?'LIVE':`<span class="chip c-warn">${esc(r.ibStatus||'—')}</span>`}</td><td>${expChip(expiryOf(r))}</td><td>${esc(r.engineer||r.inf||'')}</td></tr>`).join(''):`<tr><td colspan="8" class="empty">${R.length?'No SIDs match these filters.':'The install base is empty. Add the first SID with “+ Add SID”.'}</td></tr>`;
+  $('#ibTable tbody').innerHTML=P.length?P.map(r=>`<tr tabindex="0" data-sid="${esc(r._id)}"><td>${r.sid?esc(r.sid):'<span class="chip c-warn">Not assigned</span>'}</td><td class="acc">${esc(r.account)}</td><td>${esc(r.region)}</td><td>${segChip(r.segment)}</td><td>${expChip(expiryOf(r))}</td><td>${r.ibStatus==='LIVE'?'<span class="mute">LIVE</span>':`<span class="chip c-warn">${esc(r.ibStatus||'—')}</span>`}</td></tr>`).join(''):`<tr><td colspan="6" class="empty">${R.length?'No SIDs match these filters.':'No SIDs yet. Upload the tracker on the “Upload & admin” page.'}</td></tr>`;
   $('#pgInfo').textContent=`Page ${S.page+1} of ${pages}`;$('#pgPrev').disabled=S.page===0;$('#pgNext').disabled=S.page>=pages-1;
 }
 
@@ -448,10 +490,14 @@ function showSid(id){
   const r=S.sids.get(id);if(!r)return;S.open={sid:id};
   $('#dTitle').textContent=r.account||'';$('#dSub').innerHTML=`${esc(r.sid||'SID not assigned')} · ${esc(r.region||'')} · ${segChip(r.segment)}`;
   $('#dAct').innerHTML=S.canWrite?`<button class="btn pri" type="button" id="dRenew">Renew AMC</button><button class="btn" type="button" id="dEdit">Edit</button><button class="btn" type="button" id="dDel">Delete</button>`:'';
-  const dl=FIELDS.filter(([k])=>r[k]!=null&&r[k]!==''&&!['account','region'].includes(k)).map(([k,l])=>`<dt>${esc(l)}</dt><dd>${/Date|End|Start/.test(k)?esc(fd(r[k])):esc(r[k])}</dd>`).join('');
+  const KEY=[['segment','Contract status'],['ibStatus','Install status'],['product','Product'],['installDate','Installed'],['warrantyEnd','Warranty ends'],['amcStart','AMC start'],['amcEnd','AMC end'],['engineer','Engineer'],['location','Location'],['siteId','Site ID']];
+  const val=k=>/Date|End|Start/.test(k)?esc(fd(r[k])):esc(r[k]);
+  const dl=KEY.filter(([k])=>r[k]!=null&&r[k]!=='').map(([k,l])=>`<dt>${esc(l)}</dt><dd>${val(k)}</dd>`).join('')
+    +`<dt>Expiry</dt><dd>${expChip(expiryOf(r))}</dd>`;
+  const rest=FIELDS.filter(([k])=>r[k]!=null&&r[k]!==''&&!['account','region','sid'].includes(k)&&!KEY.some(([x])=>x===k)).map(([k,l])=>`<dt>${esc(l.charAt(0)+l.slice(1).toLowerCase())}</dt><dd>${val(k)}</dd>`).join('');
   const eq=r.equipment?Object.entries(r.equipment).map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join(''):'';
   $('#dBody').innerHTML=`<div class="confirm" id="delBox"><span style="flex:1">Delete this SID from the install base? This can't be undone.</span><button class="btn" type="button" id="delYes">Delete</button><button class="btn ghost" type="button" id="delNo">Keep</button></div>
-  <div id="renBox"></div><dl class="dl">${dl}</dl>${renewalsHtml(r)}${eq?`<h4>Instruments</h4><dl class="dl">${eq}</dl>`:''}${r.updatedAt?`<p class="mute" style="font-size:13px">Last changed ${esc(fd(r.updatedAt.slice(0,10)))}${r.updatedBy?` by <span data-by="${esc(r.updatedBy)}"></span>`:''}</p>`:''}
+  <div id="renBox"></div><dl class="dl">${dl}</dl>${rest?`<details class="all"><summary>All details</summary><dl class="dl">${rest}</dl></details>`:''}${renewalsHtml(r)}${eq?`<h4>Instruments</h4><dl class="dl">${eq}</dl>`:''}${r.updatedAt?`<p class="mute" style="font-size:13px">Last changed ${esc(fd(r.updatedAt.slice(0,10)))}${r.updatedBy?` by <span data-by="${esc(r.updatedBy)}"></span>`:''}</p>`:''}
   ${actsHtml(a=>a.sidId===id,{sidId:id,sid:r.sid||'',account:r.account||''})}`;
   if(r.updatedBy)names([r.updatedBy]).then(()=>$$('#dBody [data-by]').forEach(el=>el.textContent=S.names[el.dataset.by]||'Someone'));
   openDrawer();
@@ -603,6 +649,7 @@ document.addEventListener('click',async e=>{
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.open)closeDrawer();if(e.key==='Enter'&&e.target.matches('tr[data-sid],tr[data-acc],.rc'))e.target.click()});
 $('#scrim').onclick=closeDrawer;$('#dClose').onclick=closeDrawer;
+$('nav').addEventListener('click',e=>{if(e.target.closest('a')&&S.open)closeDrawer()});
 document.addEventListener('submit',e=>{if(e.target.id!=='renForm')return;e.preventDefault();saveRenewal(e.target)});
 document.addEventListener('submit',async e=>{if(e.target.id!=='noteForm')return;e.preventDefault();const f=e.target,ctx=JSON.parse(f.dataset.ctx),txt=f.elements.text.value.trim();if(!txt){f.elements.text.focus();return}
   const d={...ctx,type:f.elements.type.value,text:txt,due:f.elements.due.value||null,done:false,at:new Date().toISOString()};if(S.me)d.by=S.me;
