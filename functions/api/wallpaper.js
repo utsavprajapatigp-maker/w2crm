@@ -56,7 +56,8 @@ export async function onRequestGet({ request, env }) {
     totals: {
       sids: sids.length,
       live: sids.filter(isLiveX).length,
-      underAmc: sids.filter((r) => r.segment === "AMC" || r.segment === "AMC Renewal").length,
+      underAmc: sids.filter((r) => r.segment === "AMC").length,
+      amcRenewal: sids.filter((r) => r.segment === "AMC Renewal").length,
       due90: due90.length,
       lapsedLive: lapsed.length,
       openFollowUps: open.length,
