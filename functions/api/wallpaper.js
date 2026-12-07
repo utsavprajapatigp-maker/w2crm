@@ -58,6 +58,7 @@ export async function onRequestGet({ request, env }) {
       live: sids.filter(isLiveX).length,
       underAmc: sids.filter((r) => r.segment === "AMC").length,
       amcRenewal: sids.filter((r) => r.segment === "AMC Renewal").length,
+      due30: due30.length,
       due90: due90.length,
       lapsedLive: lapsed.length,
       openFollowUps: open.length,
@@ -80,6 +81,10 @@ export async function onRequestGet({ request, env }) {
       out.money = {
         receivables: (snap.ar || []).reduce((s, x) => s + (+x.outstanding || 0), 0),
         targetCr: +T.toFixed(2), achievedCr: +A.toFixed(2), pct: T ? Math.round((A / T) * 100) : 0,
+        regions: (snap.targets || []).map((t) => {
+          const tg = (+t.svcTarget || 0) + (+t.salesTarget || 0), ac = (+t.svcAch || 0) + (+t.svcBill || 0) + (+t.opex || 0) + (+t.capex || 0);
+          return { region: t.region, pct: tg ? Math.round((ac / tg) * 100) : 0 };
+        }),
       };
     } catch { /* leave money out if the snapshot can't be read */ }
   }
