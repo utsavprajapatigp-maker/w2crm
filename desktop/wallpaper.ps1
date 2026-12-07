@@ -74,8 +74,8 @@ $g.TextRenderingHint = 'ClearTypeGridFit'
 $g.InterpolationMode = 'HighQualityBicubic'
 
 $bgRect = New-Object System.Drawing.Rectangle 0, 0, $W, $H
-$bg = New-Object System.Drawing.Drawing2D.LinearGradientBrush $bgRect, ([System.Drawing.Color]::FromArgb(4, 20, 13)), ([System.Drawing.Color]::FromArgb(10, 46, 33)), 35.0
-$g.FillRectangle($bg, $bgRect)
+# navy behind the desktop icons, light grey behind the dashboard (same look as the CRM)
+$g.FillRectangle((New-Object System.Drawing.SolidBrush ([System.Drawing.Color]::FromArgb(15, 23, 42))), $bgRect)
 
 $k = [Math]::Min($W / 1920.0, $H / 1080.0)
 $g.TranslateTransform([single]($W - 1920 * $k), [single](($H - 1080 * $k) / 2))
@@ -84,8 +84,9 @@ $g.ScaleTransform([single]$k, [single]$k)
 function C([int]$r, [int]$gg, [int]$b, [int]$a = 255) { [System.Drawing.Color]::FromArgb($a, $r, $gg, $b) }
 function Brush($c) { New-Object System.Drawing.SolidBrush $c }
 function Font([float]$size, [string]$style = 'Regular') { New-Object System.Drawing.Font 'Segoe UI', $size, ([System.Drawing.FontStyle]$style), ([System.Drawing.GraphicsUnit]::Pixel) }
-$white = Brush (C 236 246 241); $mute = Brush (C 147 168 159); $em = C 0 168 107
-$pink = C 255 179 198; $amber = C 251 191 36
+$cBg = C 244 246 249; $cCard = C 255 255 255; $cLine = C 229 231 235; $cSoft = C 243 244 246
+$cBlue = C 37 99 235; $cRed = C 220 38 38; $cAmberLine = C 245 158 11; $cAmber = C 180 83 9
+$ink = Brush (C 31 41 55); $mute = Brush (C 107 114 128); $white = Brush (C 255 255 255)
 $fmt = New-Object System.Drawing.StringFormat
 $fmt.Trimming = [System.Drawing.StringTrimming]::EllipsisCharacter
 $fmt.FormatFlags = [System.Drawing.StringFormatFlags]::NoWrap
@@ -101,12 +102,19 @@ function RoundRect([float]$x, [float]$y, [float]$w, [float]$h, [float]$r) {
     $p.AddArc($x + $w - 2 * $r, $y + $h - 2 * $r, 2 * $r, 2 * $r, 0, 90); $p.AddArc($x, $y + $h - 2 * $r, 2 * $r, 2 * $r, 90, 90)
     $p.CloseFigure(); return $p
 }
-function Panel([float]$x, [float]$y, [float]$w, [float]$h, $fill) {
-    $g.FillPath((Brush $fill), (RoundRect $x $y $w $h 14))
+function Card([float]$x, [float]$y, [float]$w, [float]$h) {
+    $path = RoundRect $x $y $w $h 12
+    $g.FillPath((Brush $cCard), $path)
+    $g.DrawPath((New-Object System.Drawing.Pen $cLine, 1.5), $path)
+}
+function Bar([float]$x, [float]$y, [float]$w, [float]$h, [double]$frac, $color) {
+    $g.FillPath((Brush $cSoft), (RoundRect $x $y $w $h ($h / 2)))
+    $fw = [Math]::Max($h, [Math]::Min(1.0, [Math]::Max(0.0, $frac)) * $w)
+    if ($frac -gt 0) { $g.FillPath((Brush $color), (RoundRect $x $y $fw $h ($h / 2))) }
 }
 function ShortDate([string]$iso) {
     if (-not $iso) { return '' }
-    try { return ([datetime]::ParseExact($iso.Substring(0, 10), 'yyyy-MM-dd', $null)).ToString('dd MMM') } catch { return $iso }
+    try { return ([datetime]::ParseExact($iso.Substring(0, 10), 'yyyy-MM-dd', $null)).ToString('dd MMM yyyy') } catch { return $iso }
 }
 function DaysText($n) {
     if ($null -eq $n) { return '' }
@@ -120,105 +128,121 @@ function Inr([double]$v) {
     return ('{0}{1:N0}' -f $Rupee, $v)
 }
 
-# ---------- content (right-hand area; the left stays clear for desktop icons) ----------
-$X0 = 640; $X1 = 1860; $CW = $X1 - $X0
+# ---------- content (right-hand area; the navy strip on the left stays clear for desktop icons) ----------
+$g.FillRectangle((Brush $cBg), (New-Object System.Drawing.RectangleF 600, -3000, 4000, 8000))
+$X0 = 640; $X1 = 1880; $CW = $X1 - $X0
 $t = $d.totals
 
 # header
-$g.FillPath((Brush $em), (RoundRect $X0 60 54 54 12))
-Text 'W2' ($X0 + 6) 72 44 32 (Font 22 'Bold') (Brush (C 255 255 255))
-Text 'W2 Informatics CRM' ($X0 + 72) 58 900 46 (Font 36 'Bold') $white
+$g.FillPath((Brush $cBlue), (RoundRect $X0 44 52 52 12))
+Text 'W2' ($X0 + 6) 56 42 30 (Font 21 'Bold') $white
+Text 'What needs attention' ($X0 + 70) 40 900 44 (Font 34 'Bold') $ink
 $when = (Get-Date).ToString('dddd, dd MMM yyyy  h:mm tt')
-Text ("Install base & renewals  -  updated $when") ($X0 + 74) 100 1000 26 (Font 17) $mute
+Text ("W2 Informatics CRM  -  {0} SIDs, {1} LIVE  -  updated {2}" -f $t.sids, $t.live, $when) ($X0 + 72) 84 1100 26 (Font 17) $mute
 
-# KPI tiles
+# attention tiles (same four as the CRM Home page)
+$due30n = $t.due30; if ($null -eq $due30n) { $due30n = @($d.due30).Count }
+$od = [int]$t.overdueFollowUps
 $tiles = @(
-    @('SIDs', $t.sids, 'em'), @('LIVE', $t.live, ''), @('Under AMC', $t.underAmc, ''),
-    @('Due in 90 days', $t.due90, ''), @('Lapsed (LIVE)', $t.lapsedLive, 'pink'),
-    @('Open follow-ups', $t.openFollowUps, '')
+    @([string]$t.lapsedLive, 'Lapsed, still LIVE', 'AMC or warranty ended - chase renewal', $(if ([int]$t.lapsedLive -gt 0) { $cRed } else { $cLine }), $(if ([int]$t.lapsedLive -gt 0) { Brush $cRed } else { $ink })),
+    @([string]$due30n, 'Due in 30 days', 'AMC or warranty ending soon', $(if ([int]$due30n -gt 0) { $cAmberLine } else { $cLine }), $(if ([int]$due30n -gt 0) { Brush $cAmber } else { $ink })),
+    @([string]$t.due90, 'Due in 90 days', 'Plan these renewals', $cBlue, $ink),
+    @([string]$t.openFollowUps, 'Open follow-ups', $(if ($od -gt 0) { "$od overdue" } else { 'Nothing overdue' }), $(if ($od -gt 0) { $cRed } else { $cLine }), $ink)
 )
-$gap = 14; $tw = ($CW - $gap * 5) / 6; $ty = 150
-for ($i = 0; $i -lt $tiles.Count; $i++) {
-    $x = $X0 + $i * ($tw + $gap); $kind = $tiles[$i][2]
-    $fill = C 255 255 255 18; $num = $white; $lab = $mute
-    if ($kind -eq 'em') { $fill = $em; $lab = Brush (C 230 255 244) }
-    if ($kind -eq 'pink') { $fill = C 58 29 38; $num = Brush $pink; $lab = Brush $pink }
-    Panel $x $ty $tw 128 $fill
-    Text ([string]$tiles[$i][1]) ($x + 18) ($ty + 14) ($tw - 30) 60 (Font 48 'Bold') $num
-    Text $tiles[$i][0] ($x + 18) ($ty + 84) ($tw - 26) 26 (Font 16) $lab
-}
-if ([int]$t.overdueFollowUps -gt 0) {
-    $x = $X0 + 5 * ($tw + $gap)
-    Text ("{0} overdue" -f $t.overdueFollowUps) ($x + 18) ($ty + 104) ($tw - 26) 22 (Font 14 'Bold') (Brush $amber)
+$gap = 18; $tw = ($CW - $gap * 3) / 4; $ty = 132; $th = 132
+for ($i = 0; $i -lt 4; $i++) {
+    $x = $X0 + $i * ($tw + $gap)
+    Card $x $ty $tw $th
+    $g.FillPath((Brush $tiles[$i][3]), (RoundRect $x $ty 7 $th 3))
+    Text $tiles[$i][0] ($x + 24) ($ty + 10) ($tw - 40) 60 (Font 48 'Bold') $tiles[$i][4]
+    Text $tiles[$i][1] ($x + 24) ($ty + 72) ($tw - 40) 26 (Font 18 'Bold') $ink
+    Text $tiles[$i][2] ($x + 24) ($ty + 98) ($tw - 40) 24 (Font 14) $mute
 }
 
-$y = 300
+$y = $ty + $th + 20
+$half = ($CW - $gap) / 2
+# target and receivables
 if ($d.money) {
     $m = $d.money
-    Text ("FY26-27 target  -  {0}% achieved  ({3}{1} of {2} Cr)" -f $m.pct, $m.achievedCr, $m.targetCr, $Rupee) $X0 $y 900 28 (Font 19 'Bold') $white
-    Text ("Receivables outstanding: " + (Inr $m.receivables)) ($X0 + 900) $y ($CW - 900) 28 (Font 19 'Bold') $white $right
-    Panel $X0 ($y + 34) $CW 14 (C 255 255 255 25)
-    $pw = [Math]::Max(14, [Math]::Min(1.0, $m.pct / 100.0) * $CW)
-    Panel $X0 ($y + 34) $pw 14 $em
-    $y += 74
+    $regs = @($m.regions)
+    $ch = 150 + [Math]::Max(0, $regs.Count) * 30
+    Card $X0 $y $half $ch
+    Text 'Target vs achievement  (FY26-27)' ($X0 + 22) ($y + 16) ($half - 40) 26 (Font 18 'Bold') $ink
+    Text ("{0}%" -f $m.pct) ($X0 + 22) ($y + 46) 200 48 (Font 40 'Bold') $ink
+    Text ("{0}{1} Cr of {0}{2} Cr achieved" -f $Rupee, $m.achievedCr, $m.targetCr) ($X0 + 170) ($y + 62) ($half - 200) 26 (Font 16) $mute
+    Bar ($X0 + 22) ($y + 104) ($half - 44) 12 ($m.pct / 100.0) $cBlue
+    $ry = $y + 132
+    foreach ($r in $regs) {
+        Text $r.region ($X0 + 22) $ry 150 24 (Font 15) $ink
+        Bar ($X0 + 180) ($ry + 7) ($half - 290) 10 ($r.pct / 100.0) $cBlue
+        Text ("{0}%" -f $r.pct) ($X0 + $half - 100) $ry 78 24 (Font 15 'Bold') $ink $right
+        $ry += 30
+    }
+    $x2 = $X0 + $half + $gap
+    Card $x2 $y $half $ch
+    Text 'Receivables outstanding' ($x2 + 22) ($y + 16) ($half - 40) 26 (Font 18 'Bold') $ink
+    Text (Inr $m.receivables) ($x2 + 22) ($y + 46) ($half - 40) 48 (Font 40 'Bold') $ink
+    Text 'Install base' ($x2 + 22) ($y + 112) ($half - 40) 24 (Font 15 'Bold') $mute
+    $mini = @(@('SIDs', $t.sids), @('LIVE', $t.live), @('AMC', $t.underAmc), @('AMC Renewal', $t.amcRenewal))
+    $mw = ($half - 44 - 3 * 12) / 4
+    for ($i = 0; $i -lt 4; $i++) {
+        $mx = $x2 + 22 + $i * ($mw + 12)
+        $g.FillPath((Brush $cSoft), (RoundRect $mx ($y + 142) $mw 76 10))
+        Text ([string]$mini[$i][1]) ($mx + 14) ($y + 148) ($mw - 20) 36 (Font 28 'Bold') $ink
+        Text $mini[$i][0] ($mx + 14) ($y + 186) ($mw - 20) 24 (Font 14) $mute
+    }
+    $y += $ch + 20
+} else {
+    $mini = @(@('SIDs', $t.sids), @('LIVE', $t.live), @('AMC', $t.underAmc), @('AMC Renewal', $t.amcRenewal))
+    $mw = ($CW - 3 * $gap) / 4
+    for ($i = 0; $i -lt 4; $i++) {
+        $mx = $X0 + $i * ($mw + $gap)
+        Card $mx $y $mw 80
+        Text ([string]$mini[$i][1]) ($mx + 20) ($y + 8) ($mw - 30) 40 (Font 30 'Bold') $ink
+        Text $mini[$i][0] ($mx + 20) ($y + 48) ($mw - 30) 24 (Font 15) $mute
+    }
+    $y += 100
 }
 
 # lists
-function ListPanel([float]$x, [float]$y, [float]$w, [string]$title, $items, [int]$max, [scriptblock]$row, [string]$empty) {
+function ListCard([float]$x, [float]$y, [float]$w, [string]$title, $items, [int]$max, [scriptblock]$row, [string]$empty) {
     $items = @(@($items) | Where-Object { $_ } | Select-Object -First $max)
-    $h = 58 + [Math]::Max(1, $items.Count) * 40
-    Panel $x $y $w $h (C 255 255 255 14)
-    Text $title ($x + 20) ($y + 14) ($w - 40) 30 (Font 20 'Bold') $white
-    if ($items.Count -eq 0) { Text $empty ($x + 20) ($y + 56) ($w - 40) 28 (Font 17) $mute; return $h }
-    $ry = $y + 54
-    foreach ($it in $items) { & $row $it $x $ry $w; $ry += 40 }
+    $h = 58 + [Math]::Max(1, $items.Count) * 36
+    Card $x $y $w $h
+    Text $title ($x + 22) ($y + 16) ($w - 44) 26 (Font 18 'Bold') $ink
+    if ($items.Count -eq 0) { Text $empty ($x + 22) ($y + 54) ($w - 44) 26 (Font 15) $mute; return $h }
+    $ry = $y + 52
+    foreach ($it in $items) { & $row $it $x $ry $w; $ry += 36 }
     return $h
 }
-$colW = ($CW - 20) / 2
+$room = 1060 - $y
+$nRows = [Math]::Max(1, [Math]::Min(8, [int](($room - 58) / 36)))
 $dueRow = {
     param($it, $x, $ry, $w)
-    $n = [int]$it.days; $c = $white; if ($n -le 7) { $c = Brush $amber }
-    Text $it.account ($x + 20) $ry ($w - 330) 30 (Font 17 'Bold') $white
-    Text $it.sid ($x + $w - 310) ($ry + 2) 130 28 (Font 15) $mute
-    Text (ShortDate $it.date) ($x + $w - 175) ($ry + 2) 80 28 (Font 15) $white
-    Text (DaysText $it.days) ($x + $w - 95) ($ry + 2) 78 28 (Font 15 'Bold') $c $right
+    $c = $mute; if ([int]$it.days -le 7) { $c = Brush $cAmber }
+    Text $it.account ($x + 22) $ry ($w - 330) 26 (Font 16 'Bold') $ink
+    Text $it.sid ($x + $w - 300) ($ry + 2) 130 24 (Font 14) $mute
+    Text (DaysText $it.days) ($x + $w - 150) ($ry + 2) 128 24 (Font 14 'Bold') $c $right
 }
 $lapRow = {
     param($it, $x, $ry, $w)
-    Text $it.account ($x + 20) $ry ($w - 290) 30 (Font 17 'Bold') $white
-    Text $it.sid ($x + $w - 270) ($ry + 2) 130 28 (Font 15) $mute
-    Text (DaysText $it.days) ($x + $w - 130) ($ry + 2) 112 28 (Font 15 'Bold') (Brush $pink) $right
+    Text $it.account ($x + 22) $ry ($w - 290) 26 (Font 16 'Bold') $ink
+    Text $it.sid ($x + $w - 260) ($ry + 2) 130 24 (Font 14) $mute
+    Text (DaysText $it.days) ($x + $w - 130) ($ry + 2) 108 24 (Font 14 'Bold') (Brush $cRed) $right
 }
 $fuRow = {
     param($it, $x, $ry, $w)
-    $c = $mute; if ($null -ne $it.days -and [int]$it.days -lt 0) { $c = Brush $pink }
-    Text ("{0} - {1}" -f $it.account, $it.type) ($x + 20) $ry ($w - 170) 30 (Font 17 'Bold') $white
+    $c = $mute; if ($null -ne $it.days -and [int]$it.days -lt 0) { $c = Brush $cRed }
+    Text ("{0} - {1}" -f $it.account, $it.type) ($x + 22) $ry ($w - 180) 26 (Font 16 'Bold') $ink
     $dueTxt = ''; if ($it.due) { $dueTxt = 'due ' + (ShortDate $it.due) }
-    Text $dueTxt ($x + $w - 150) ($ry + 2) 132 28 (Font 15 'Bold') $c $right
+    Text $dueTxt ($x + $w - 170) ($ry + 2) 148 24 (Font 14 'Bold') $c $right
 }
-$hl = ListPanel $X0 $y $colW ("Renewals due in the next 30 days  ({0})" -f @($d.due30).Count) $d.due30 8 $dueRow 'Nothing due in the next 30 days.'
-$hr1 = ListPanel ($X0 + $colW + 20) $y $colW 'Lapsed contracts, site still LIVE' $d.lapsed 5 $lapRow 'None - every LIVE site is covered.'
-$hr2 = ListPanel ($X0 + $colW + 20) ($y + $hr1 + 16) $colW 'Open follow-ups' $d.followUps 4 $fuRow 'No open follow-ups.'
-$y = $y + [Math]::Max($hl, $hr1 + 16 + $hr2) + 20
-
-# region table
-$regs = @($d.regions)
-if ($regs.Count -gt 0 -and $y -lt 960) {
-    $rh = 34; $th = 50 + $regs.Count * $rh
-    if ($y + $th -gt 1050) { $regs = @($regs | Select-Object -First ([Math]::Max(1, [int]((1050 - $y - 50) / $rh)))); $th = 50 + $regs.Count * $rh }
-    Panel $X0 $y $CW $th (C 255 255 255 10)
-    $cols = @(@('Region', 20, 300), @('SIDs', 360, 140), @('LIVE', 520, 140), @('Due in 90 days', 700, 200), @('Lapsed (LIVE)', 940, 200))
-    foreach ($c in $cols) { Text $c[0] ($X0 + $c[1]) ($y + 12) $c[2] 26 (Font 15 'Bold') $mute }
-    $ry = $y + 44
-    foreach ($r in $regs) {
-        Text $r.region ($X0 + 20) $ry 300 28 (Font 16 'Bold') $white
-        Text ([string]$r.sids) ($X0 + 360) $ry 140 28 (Font 16) $white
-        Text ([string]$r.live) ($X0 + 520) $ry 140 28 (Font 16) $white
-        Text ([string]$r.due90) ($X0 + 700) $ry 200 28 (Font 16) $white
-        $lb = $white; if ([int]$r.lapsed -gt 0) { $lb = Brush $pink }
-        Text ([string]$r.lapsed) ($X0 + 940) $ry 200 28 (Font 16) $lb
-        $ry += $rh
-    }
+[void](ListCard $X0 $y $half ("Renewals due in the next 30 days  ({0})" -f $due30n) $d.due30 $nRows $dueRow 'Nothing due in the next 30 days.')
+$lapN = [Math]::Max(1, [Math]::Min(5, $nRows - 3))
+$hr1 = ListCard ($X0 + $half + $gap) $y $half ("Lapsed, still LIVE  ({0})" -f $t.lapsedLive) $d.lapsed $lapN $lapRow 'None - every LIVE site is covered.'
+$fuRoom = [int]((1060 - ($y + $hr1 + 16) - 58) / 36)
+if ($fuRoom -ge 1) {
+    [void](ListCard ($X0 + $half + $gap) ($y + $hr1 + 16) $half 'Open follow-ups' $d.followUps ([Math]::Min(4, $fuRoom)) $fuRow 'No open follow-ups.')
 }
 
 # ---------- save & apply ----------
