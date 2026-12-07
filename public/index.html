@@ -315,7 +315,7 @@ function buildAccounts(){
 /* ---------- dashboard ---------- */
 function renderDash(){
   const R=rows(), sn=S.snap;
-  const live=R.filter(isLiveX).length, amc=R.filter(r=>/^AMC$|AMC Renewal/.test(r.segment||'')).length;
+  const live=R.filter(isLiveX).length, amc=R.filter(r=>r.segment==='AMC').length, amcRen=R.filter(r=>r.segment==='AMC Renewal').length;
   const due90=R.filter(r=>{const n=days(expiryOf(r));return r.ibStatus==='LIVE'&&n!=null&&n>=0&&n<=90});
   const overdue=R.filter(r=>{const n=days(expiryOf(r));return r.ibStatus==='LIVE'&&n!=null&&n<0&&/AMC|WAR/.test(r.segment||'')&&r.segment!=='AMC Past Contract'}).length;
   const ar=(sn?.ar||[]).reduce((s,x)=>s+(+x.outstanding||0),0);
@@ -323,7 +323,7 @@ function renderDash(){
   const pct=T?Math.round(A/T*100):0;
   $('#dashTitle').textContent=sn?`FY26-27 at ${pct}% of target — ₹${(T-A).toFixed(2)} Cr still to close`:'Dashboard';
   $('#dashSub').textContent=`${R.length} SIDs across ${new Set(R.map(acctKey)).size} accounts · targets and AR as of ${fd(sn?.asOf)}`;
-  $('#kpis').innerHTML=[['hl',R.length,'SIDs in install base'],['',live,'LIVE installations'],['',amc,'Under AMC'],['',due90.length,'Renewals due ≤ 90 days'],['pk',overdue,'Contracts lapsed, still LIVE'],['',inr(ar),'Receivables outstanding']]
+  $('#kpis').innerHTML=[['hl',R.length,'SIDs in install base'],['',live,'LIVE installations'],['',amc,'AMC'],['',amcRen,'AMC Renewal'],['',due90.length,'Renewals due ≤ 90 days'],['pk',overdue,'Contracts lapsed, still LIVE'],['',inr(ar),'Receivables outstanding']]
     .map(([c,v,l])=>`<div class="kpi ${c}"><b>${esc(v)}</b><span>${esc(l)}</span></div>`).join('');
   const mx=Math.max(...(sn?.targets||[]).map(t=>Math.max(t.svcTarget+t.salesTarget,t.svcAch+t.opex+t.capex)),0.01);
   $('#tgtBars').innerHTML=(sn?.targets||[]).map(t=>{const tg=t.svcTarget+t.salesTarget,sv=t.svcAch+t.svcBill,ox=t.opex+t.capex,p=tg?Math.round((sv+ox)/tg*100):0;
@@ -677,12 +677,12 @@ const WIDGET_OPTS={frame:false,dragHeight:0,resizable:true,width:380,height:680,
 function renderWidget(){
   if(!document.body.classList.contains('widget'))return;
   const R=rows(),sn=S.snap;
-  const live=R.filter(r=>r.ibStatus==='LIVE'),amc=R.filter(r=>/^AMC$|AMC Renewal/.test(r.segment||'')).length;
+  const live=R.filter(r=>r.ibStatus==='LIVE'),amc=R.filter(r=>r.segment==='AMC').length;
   const withD=live.map(r=>({r,e:expiryOf(r),n:days(expiryOf(r))})).filter(x=>x.n!=null&&x.r.segment!=='Removed');
   const due=withD.filter(x=>x.n>=0&&x.n<=30).sort((a,b)=>a.n-b.n), due90=withD.filter(x=>x.n>=0&&x.n<=90).length;
   const lap=withD.filter(x=>x.n<0&&['AMC','AMC Renewal','WAR','WAR Expiry'].includes(x.r.segment)).sort((a,b)=>b.n-a.n);
   const ar=(sn?.ar||[]).reduce((s,x)=>s+(+x.outstanding||0),0);
-  $('#wKpis').innerHTML=[['',R.length,'SIDs'],['',R.filter(isLiveX).length,'LIVE'],['',amc,'Under AMC'],['',due90,'Due ≤ 90 days'],['pk',lap.length,'Lapsed, LIVE'],['',inr(ar),'Receivables']].map(([c,v,l])=>`<div class="${c}"><b>${esc(v)}</b><span>${esc(l)}</span></div>`).join('');
+  $('#wKpis').innerHTML=[['',R.length,'SIDs'],['',R.filter(isLiveX).length,'LIVE'],['',amc,'AMC'],['',due90,'Due ≤ 90 days'],['pk',lap.length,'Lapsed, LIVE'],['',inr(ar),'Receivables']].map(([c,v,l])=>`<div class="${c}"><b>${esc(v)}</b><span>${esc(l)}</span></div>`).join('');
   let T=0,A=0;for(const t of sn?.targets||[]){T+=t.svcTarget+t.salesTarget;A+=t.svcAch+t.svcBill+t.opex+t.capex}
   const pct=T?Math.round(A/T*100):0;$('#wPct').textContent=sn?`${pct}% · ₹${A.toFixed(2)} of ${T.toFixed(2)} Cr`:'';$('#wBar').style.width=Math.min(100,pct)+'%';
   const li=x=>`<li data-wsid="${esc(x.r._id)}" tabindex="0"><span class="n">${esc(x.r.account)}</span><span class="s">${esc(x.r.sid||'')}</span>${expChip(x.e)}</li>`;
