@@ -85,6 +85,9 @@ Log in with the admin password and open **Admin**.
 - **Daily — install base:** add one SID with **+ Add SID**; change or delete one by opening it and using **Edit** / **Delete**.
   For many at once, **Upload install base from Excel** with the latest tracker: new SIDs are added, and you can tick
   *Also overwrite existing SIDs* to update changed ones.
+- **Renewal after warranty / AMC lapsed:** open the SID (Install base → click it) → **Renew AMC**. Enter the new AMC start,
+  months (end fills in), invoice no, date and amount. The **same SID** moves to AMC with the new dates, the invoice is kept in
+  that SID's *AMC renewals & invoices* history, and its open follow-ups are marked done. No new SID is created.
 - **Monthly — targets, invoices, AMC POs, AR, sales orders, service bills, team:** **Choose tracker workbook**, pick the latest
   W2 Tracker. The CRM reads the *Region Wise Achievement*, *Invoice Report*, *AMC PO*, *AR*, *Sales Orders*, *Service Bill* and *Team*
   sheets, shows old → new row counts, target % and receivables, and the "as of" date (taken from the Invoice Report sheet name).
