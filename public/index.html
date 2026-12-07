@@ -162,7 +162,7 @@ table.t{width:100%;border-collapse:collapse;font-size:15px}
   <div class="head"><div><h2>Admin</h2><p class="mute">Daily and monthly updates. Only the master admin sees this page; the team sees every change within a minute.</p></div></div>
   <div class="adm" id="admBody">
     <div class="card"><h3>Install base (daily)</h3><p class="sub" id="admSids"></p>
-      <p>One SID: <a href="#add-sid">+ Add SID</a>. To change or delete one, open it from <a href="#install-base">Install base</a> and use <b>Edit</b> or <b>Delete</b>.</p>
+      <p>One SID: <a href="#add-sid">+ Add SID</a>. To change or delete one, open it from <a href="#install-base">Install base</a> and use <b>Edit</b> or <b>Delete</b>. When a lapsed warranty or AMC is renewed and invoiced, open the SID and use <b>Renew AMC</b>: same SID, new dates, invoice saved to its history.</p>
       <p>Many at once: upload the latest W2 Tracker (or any sheet laid out like <i>Install Base</i>). New SIDs are added; in the next step you can tick a box to also overwrite SIDs whose details changed.</p>
       <button class="btn pri" type="button" id="admImpIB">Upload install base from Excel</button></div>
     <div class="card"><h3>Targets, invoices, AMC POs, AR, sales orders, team (monthly)</h3><p class="sub" id="admAsOf"></p>
@@ -391,14 +391,65 @@ function actsHtml(filter,ctx){
   return`<h4>Follow-ups &amp; notes</h4><ul class="list">${L.map(a=>`<li><span style="flex:1"><b>${esc(a.type)}</b> — ${esc(a.text)}<br><span class="mute" style="font-size:13px">${a.due?'Due '+esc(fd(a.due))+' · ':''}<span data-by="${esc(a.by||'')}">${esc(S.names[a.by]||'')}</span> · ${esc(fd((a.at||'').slice(0,10)))}</span></span><button class="btn" type="button" data-toggle="${esc(a._id)}">${a.done?'Reopen':'Done'}</button></li>`).join('')||'<li class="mute">Nothing logged yet.</li>'}</ul>
   ${S.db?`<form class="note" id="noteForm" data-ctx="${esc(JSON.stringify(ctx))}"><div class="row"><select name="type" aria-label="Type"><option>Call</option><option>Visit</option><option>Renewal follow-up</option><option>Payment follow-up</option><option>Installation</option><option>Note</option></select><input type="date" name="due" aria-label="Due date"></div><textarea name="text" placeholder="What happened / what's next?" aria-label="Note" required></textarea><div class="row"><button class="btn pri" type="submit">Log follow-up</button><span class="hint" id="noteMsg"></span></div></form>`:''}`;
 }
+function fyOf(d){const y=d.getMonth()>=3?d.getFullYear():d.getFullYear()-1;return`FY ${String(y%100).padStart(2,'0')}-${String((y+1)%100).padStart(2,'0')}`}
+function renewalsHtml(r){
+  const L=(Array.isArray(r.renewals)?r.renewals:[]).slice().sort((a,b)=>(b.start||'').localeCompare(a.start||''));if(!L.length)return'';
+  names(uniq(L.map(x=>x.by))).then(()=>$$('#dBody [data-by]').forEach(el=>el.textContent=S.names[el.dataset.by]||'Someone'));
+  return`<h4>AMC renewals &amp; invoices</h4><div class="scroll"><table class="t"><thead><tr><th>Period</th><th>Invoice</th><th>Inv. date</th><th class="num">Amount</th><th>By</th></tr></thead><tbody>${L.map(x=>`<tr><td>${esc(fd(x.start))} – ${esc(fd(x.end))}<br><span class="mute" style="font-size:13px">${esc(x.segment||'')}${x.poNo?' · PO '+esc(x.poNo):''}${x.remarks?' · '+esc(x.remarks):''}</span></td><td>${esc(x.invNo||'')}</td><td>${esc(fd(x.invDate))}</td><td class="num">${x.amount?inr(x.amount):'—'}</td><td data-by="${esc(x.by||'')}">${esc(S.names[x.by]||'')}</td></tr>`).join('')}</tbody></table></div>`;
+}
+function renewForm(id){
+  const r=S.sids.get(id);if(!r)return;
+  const exp=pd(expiryOf(r)),st=exp&&exp>=today()?new Date(exp.getFullYear(),exp.getMonth(),exp.getDate()+1):today();
+  const openN=S.acts.filter(a=>a.sidId===id&&!a.done).length;
+  $('#renBox').innerHTML=`<form class="note" id="renForm" style="border:2px solid var(--em);border-radius:12px;padding:14px;margin-bottom:16px" novalidate>
+  <h4 style="margin:0 0 4px;border:0">Renew AMC — ${esc(r.sid||'')}</h4>
+  <p class="mute" style="margin:0 0 6px;font-size:14px">Now: ${segChip(r.segment)} ${expiryOf(r)?'· expiry '+esc(fd(expiryOf(r))):''}. Same SID is updated, no new SID is created.</p>
+  <div class="row"><label style="flex:1">New contract status<br><select name="segment"><option>AMC</option><option>AMC Renewal</option></select></label>
+  <label style="flex:1">AMC start<br><input type="date" name="start" value="${iso(st)}" required></label></div>
+  <div class="row"><label style="flex:1">No. of months<br><input type="number" name="months" min="1" value="12" inputmode="numeric"></label>
+  <label style="flex:1">AMC end<br><input type="date" name="end" value="${iso(addMonths(st,12))}" required></label></div>
+  <div class="row"><label style="flex:1">Invoice No<br><input name="invNo" required></label>
+  <label style="flex:1">Invoice date<br><input type="date" name="invDate" value="${iso(today())}"></label></div>
+  <div class="row"><label style="flex:1">Amount (₹)<br><input type="number" name="amount" min="0" step="0.01" inputmode="decimal"></label>
+  <label style="flex:1">PO No (optional)<br><input name="poNo"></label></div>
+  <label>Remarks (optional)<br><input name="remarks" style="width:100%"></label>
+  ${openN?`<label class="chk"><input type="checkbox" name="closeFu" checked> Mark the ${openN} open follow-up${openN>1?'s':''} for this SID as done</label>`:''}
+  <div class="row"><button class="btn pri" type="submit">Save renewal</button><button class="btn ghost" type="button" id="renCancel">Cancel</button><span class="hint" id="renMsg" role="status"></span></div></form>`;
+  const f=$('#renForm'),auto=()=>{const d=pd(f.elements.start.value),m=+f.elements.months.value;if(d&&m)f.elements.end.value=iso(addMonths(d,m))};
+  f.elements.start.addEventListener('change',auto);f.elements.months.addEventListener('change',auto);
+  f.elements.invNo.focus();
+}
+async function saveRenewal(f){
+  const id=S.open?.sid,r=id&&S.sids.get(id),msg=$('#renMsg');if(!r||!S.db)return;
+  const v=n=>(f.elements[n]?.value||'').trim();
+  const start=v('start'),end=v('end'),invNo=v('invNo'),months=+v('months')||null,amount=v('amount')===''?null:+v('amount');
+  const miss=[!start&&'AMC start',!end&&'AMC end',!invNo&&'Invoice No'].filter(Boolean);
+  if(miss.length){msg.textContent='Please fill: '+miss.join(', ');msg.className='hint bad';return}
+  if(end<start){msg.textContent='AMC end is before AMC start.';msg.className='hint bad';return}
+  const now=new Date().toISOString(),seg=v('segment')||'AMC';
+  const entry={start,end,months,segment:seg,invNo,invDate:v('invDate')||null,amount,poNo:v('poNo')||null,remarks:v('remarks')||null,at:now,by:S.me||null,prev:{segment:r.segment||null,amcStart:r.amcStart||null,amcEnd:r.amcEnd||null}};
+  for(const k of Object.keys(entry))if(entry[k]==null)delete entry[k];
+  const label=`AMC renewed ${fd(start)} – ${fd(end)}, Inv ${invNo}${entry.invDate?' dt '+fd(entry.invDate):''}${amount?' · '+inr(amount):''}`;
+  const patch={segment:seg,amcStart:start,amcEnd:end,fy:fyOf(pd(start)),contractRemarks:label,renewals:[...(Array.isArray(r.renewals)?r.renewals:[]),entry],updatedAt:now};
+  if(months)patch.months=months;if(S.me)patch.updatedBy=S.me;
+  const btn=f.querySelector('[type=submit]');btn.disabled=true;msg.textContent='Saving…';msg.className='hint';
+  try{
+    await S.db.collection('sids').doc(id).update(patch);
+    if(f.elements.closeFu?.checked)for(const a of S.acts.filter(a=>a.sidId===id&&!a.done))await S.db.collection('activities').doc(a._id).update({done:true,doneAt:now});
+    const log={sidId:id,sid:r.sid||'',account:r.account||'',type:'AMC renewed',text:label,due:null,done:true,doneAt:now,at:now};if(S.me)log.by=S.me;
+    await S.db.collection('activities').add(log);
+    msg.textContent='Saved.';msg.className='hint ok';
+    const t0=Date.now(),wait=()=>{if(S.sids.get(id)?.amcEnd===end||Date.now()-t0>5000){$('#renBox')&&($('#renBox').innerHTML='');if(S.open?.sid===id)showSid(id)}else setTimeout(wait,150)};setTimeout(wait,200);
+  }catch(e){btn.disabled=false;msg.textContent=e?.status===403||/admin/i.test(e?.message||'')?'Only the admin can renew an AMC.':'Couldn’t save the renewal. Try again.';msg.className='hint bad'}
+}
 function showSid(id){
   const r=S.sids.get(id);if(!r)return;S.open={sid:id};
   $('#dTitle').textContent=r.account||'';$('#dSub').innerHTML=`${esc(r.sid||'SID not assigned')} · ${esc(r.region||'')} · ${segChip(r.segment)}`;
-  $('#dAct').innerHTML=S.canWrite?`<button class="btn pri" type="button" id="dEdit">Edit</button><button class="btn" type="button" id="dDel">Delete</button>`:'';
+  $('#dAct').innerHTML=S.canWrite?`<button class="btn pri" type="button" id="dRenew">Renew AMC</button><button class="btn" type="button" id="dEdit">Edit</button><button class="btn" type="button" id="dDel">Delete</button>`:'';
   const dl=FIELDS.filter(([k])=>r[k]!=null&&r[k]!==''&&!['account','region'].includes(k)).map(([k,l])=>`<dt>${esc(l)}</dt><dd>${/Date|End|Start/.test(k)?esc(fd(r[k])):esc(r[k])}</dd>`).join('');
   const eq=r.equipment?Object.entries(r.equipment).map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join(''):'';
   $('#dBody').innerHTML=`<div class="confirm" id="delBox"><span style="flex:1">Delete this SID from the install base? This can't be undone.</span><button class="btn" type="button" id="delYes">Delete</button><button class="btn ghost" type="button" id="delNo">Keep</button></div>
-  <dl class="dl">${dl}</dl>${eq?`<h4>Instruments</h4><dl class="dl">${eq}</dl>`:''}${r.updatedAt?`<p class="mute" style="font-size:13px">Last changed ${esc(fd(r.updatedAt.slice(0,10)))}${r.updatedBy?` by <span data-by="${esc(r.updatedBy)}"></span>`:''}</p>`:''}
+  <div id="renBox"></div><dl class="dl">${dl}</dl>${renewalsHtml(r)}${eq?`<h4>Instruments</h4><dl class="dl">${eq}</dl>`:''}${r.updatedAt?`<p class="mute" style="font-size:13px">Last changed ${esc(fd(r.updatedAt.slice(0,10)))}${r.updatedBy?` by <span data-by="${esc(r.updatedBy)}"></span>`:''}</p>`:''}
   ${actsHtml(a=>a.sidId===id,{sidId:id,sid:r.sid||'',account:r.account||''})}`;
   if(r.updatedBy)names([r.updatedBy]).then(()=>$$('#dBody [data-by]').forEach(el=>el.textContent=S.names[el.dataset.by]||'Someone'));
   openDrawer();
@@ -527,7 +578,7 @@ $('#admFigFile').addEventListener('change',async e=>{
 });
 function route(){let v=location.hash.slice(1);if(!VIEWS[v])v='dashboard';if(S.roleKnown&&!S.canWrite&&(v==='add-sid'||v==='admin')){history.replaceState(null,'','#dashboard');v='dashboard'}$$('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));$$('nav a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+v)&&a.setAttribute('aria-current','page'));
   if(v==='add-sid'){setupForm();if(!S.pendingEdit&&!S.keepForm)loadForm(null,S.preset);S.preset=null;S.keepForm=false}VIEWS[v]();}
-function renderAll(){renderWidget();const p=store.get('w2crm-open');if(p&&S.sids.has(p)&&S.mode!=='widget'){store.set('w2crm-open',null);location.hash='install-base';setTimeout(()=>showSid(p),0)}const v=location.hash.slice(1);(VIEWS[v]||renderDash)();if(v!=='add-sid')setupForm();if(S.open?.sid&&S.sids.has(S.open.sid)&&!$('#noteForm textarea')?.value)showSid(S.open.sid)}
+function renderAll(){renderWidget();const p=store.get('w2crm-open');if(p&&S.sids.has(p)&&S.mode!=='widget'){store.set('w2crm-open',null);location.hash='install-base';setTimeout(()=>showSid(p),0)}const v=location.hash.slice(1);(VIEWS[v]||renderDash)();if(v!=='add-sid')setupForm();if(S.open?.sid&&S.sids.has(S.open.sid)&&!$('#noteForm textarea')?.value&&!$('#renForm'))showSid(S.open.sid)}
 addEventListener('hashchange',route);
 ['#q','#fRegion','#fProduct','#fSeg','#fStatus'].forEach(s=>$(s).addEventListener(s==='#q'?'input':'change',()=>{S.page=0;renderIB()}));
 $('#pgPrev').onclick=()=>{S.page--;renderIB()};$('#pgNext').onclick=()=>{S.page++;renderIB()};
@@ -537,6 +588,8 @@ $('#rRegion').addEventListener('change',renderBoard);$('#fuShow').addEventListen
 document.addEventListener('click',async e=>{
   const o=e.target.closest('[data-open]');if(o){e.preventDefault();location.hash='install-base';showSid(o.dataset.open);return}
   const t=e.target.closest('[data-toggle]');if(t){const a=S.acts.find(x=>x._id===t.dataset.toggle);if(a&&S.db){t.disabled=true;try{await S.db.collection('activities').doc(a._id).update({done:!a.done,doneAt:a.done?null:new Date().toISOString()})}catch(err){t.disabled=false;banner('Couldn’t update that follow-up.')}}return}
+  if(e.target.id==='dRenew'){if(S.canWrite&&S.open?.sid){if($('#renForm'))$('#renBox').innerHTML='';else renewForm(S.open.sid)}return}
+  if(e.target.id==='renCancel'){$('#renBox').innerHTML='';return}
   if(e.target.id==='dEdit'){const id=S.open.sid;closeDrawer();S.pendingEdit=true;location.hash='add-sid';setTimeout(()=>{loadForm(id);S.pendingEdit=false},0);return}
   if(e.target.id==='dAddSid'){const a=buildAccounts().get(S.open.acc),r=a?.sids[a.sids.length-1];S.preset={};for(const k of['account','siteId','synonyms','zone','region','location','site','inf','engineer','gl','tl','strategy','industry'])S.preset[k]=r?.[k];closeDrawer();return}
   if(e.target.id==='dDel'){$('#delBox').style.display='flex';return}if(e.target.id==='delNo'){$('#delBox').style.display='none';return}
@@ -548,6 +601,7 @@ document.addEventListener('click',async e=>{
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.open)closeDrawer();if(e.key==='Enter'&&e.target.matches('tr[data-sid],tr[data-acc],.rc'))e.target.click()});
 $('#scrim').onclick=closeDrawer;$('#dClose').onclick=closeDrawer;
+document.addEventListener('submit',e=>{if(e.target.id!=='renForm')return;e.preventDefault();saveRenewal(e.target)});
 document.addEventListener('submit',async e=>{if(e.target.id!=='noteForm')return;e.preventDefault();const f=e.target,ctx=JSON.parse(f.dataset.ctx),txt=f.elements.text.value.trim();if(!txt){f.elements.text.focus();return}
   const d={...ctx,type:f.elements.type.value,text:txt,due:f.elements.due.value||null,done:false,at:new Date().toISOString()};if(S.me)d.by=S.me;
   try{await S.db.collection('activities').add(d);f.reset()}catch(err){$('#noteMsg').textContent='Couldn’t save the note.';$('#noteMsg').className='hint bad'}});
@@ -686,7 +740,7 @@ loadFigures();document.addEventListener('visibilitychange',()=>{if(document.visi
   let t=setTimeout(()=>status('Still connecting — data may be out of date',false),10000),gotS=false,gotA=false;
   db.collection('sids').onSnapshot(snap=>{S.sids=new Map(snap.docs.map(d=>[d.id,{...d.data(),_id:d.id}]));gotS=true;if(!snap.metadata.fromCache){clearTimeout(t);status(`Live · ${S.sids.size} SIDs`,true);}renderAll()},
     err=>{clearTimeout(t);status('Disconnected',false);banner('Couldn’t load the install base ('+(err.message||err.code)+'). Reload the page to try again.')});
-  db.collection('activities').onSnapshot(snap=>{S.acts=snap.docs.map(d=>({...d.data(),_id:d.id}));gotA=true;renderWidget();const v=location.hash.slice(1);if(v==='follow-ups'||v==='renewals')VIEWS[v]();if(S.open&&!S.open.imp&&!$('#noteForm textarea')?.value)(S.open.sid?showSid(S.open.sid):showAcc(S.open.acc))},err=>{});
+  db.collection('activities').onSnapshot(snap=>{S.acts=snap.docs.map(d=>({...d.data(),_id:d.id}));gotA=true;renderWidget();const v=location.hash.slice(1);if(v==='follow-ups'||v==='renewals')VIEWS[v]();if(S.open&&!S.open.imp&&!$('#noteForm textarea')?.value&&!$('#renForm'))(S.open.sid?showSid(S.open.sid):showAcc(S.open.acc))},err=>{});
 })();
 }
 </script>
