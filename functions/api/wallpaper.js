@@ -69,7 +69,7 @@ export async function onRequestGet({ request, env }) {
     try {
       // the admin's latest monthly upload, else the figures that shipped with the site
       let snap = {};
-      if (env.ASSETS) { try { snap = await (await env.ASSETS.fetch(new URL("/data.json", request.url))).json(); } catch { snap = {}; } }
+      if (env.ASSETS) { try { snap = (await (await env.ASSETS.fetch(new URL("/data.json", request.url))).json()) || {}; } catch { snap = {}; } }
       for (const d of await listDocs(env.DB, "figures")) if (Array.isArray(d.data?.rows)) snap[d.id] = d.data.rows;
       let T = 0, A = 0;
       for (const t of snap.targets || []) { T += t.svcTarget + t.salesTarget; A += t.svcAch + t.svcBill + t.opex + t.capex; }
