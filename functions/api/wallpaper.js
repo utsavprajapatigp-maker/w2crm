@@ -13,6 +13,9 @@ const daysTo = (iso, t0) => {
   if (typeof iso !== "string" || !/^\d{4}-\d{2}-\d{2}/.test(iso)) return null;
   return Math.round((Date.parse(iso.slice(0, 10) + "T00:00:00Z") - t0) / 864e5);
 };
+// LIVE as the tracker's Contract Status table counts it (by contract status, not the install base status column)
+const LIVE_SEGS = ["AMC", "AMC Renewal", "Special Case", "Un Touched", "WAR", "WAR Expiry"];
+const isLiveX = (r) => LIVE_SEGS.includes(r.segment);
 const expiryOf = (r) => (/^WAR/.test(r.segment || "") ? r.warrantyEnd || r.amcEnd : r.amcEnd || r.warrantyEnd);
 
 export async function onRequestGet({ request, env }) {
@@ -42,7 +45,7 @@ export async function onRequestGet({ request, env }) {
     const g = r.region || "Other";
     regions[g] ??= { region: g, sids: 0, live: 0, due90: 0, lapsed: 0 };
     regions[g].sids++;
-    if (r.ibStatus === "LIVE") regions[g].live++;
+    if (isLiveX(r)) regions[g].live++;
   }
   for (const x of due90) regions[x.r.region || "Other"].due90++;
   for (const x of lapsed) regions[x.r.region || "Other"].lapsed++;
@@ -52,7 +55,7 @@ export async function onRequestGet({ request, env }) {
     generatedAt: new Date().toISOString(),
     totals: {
       sids: sids.length,
-      live: live.length,
+      live: sids.filter(isLiveX).length,
       underAmc: sids.filter((r) => r.segment === "AMC" || r.segment === "AMC Renewal").length,
       due90: due90.length,
       lapsedLive: lapsed.length,
