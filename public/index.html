@@ -6,6 +6,7 @@
 <title>W2 Informatics CRM</title>
 <script src="platform.js"></script>
 <script src="figures.js"></script>
+<script src="calls.js"></script>
 <meta name="robots" content="noindex">
 <style>
 /* Plain office look: white cards on light grey, one blue for actions, colour only where it means something
@@ -97,6 +98,7 @@ main{padding:28px clamp(16px,3vw,40px) 64px;max-width:1280px;width:100%}
     <a href="#dashboard" data-s="Home"><span class="ic" aria-hidden="true">⌂</span>Home</a>
     <a href="#renewals" data-s="Renewals"><span class="ic" aria-hidden="true">⏰</span>Renewals due</a>
     <a href="#follow-ups" data-s="Follow-ups"><span class="ic" aria-hidden="true">☑</span>Follow-ups</a>
+    <a href="#calls" data-s="Calls"><span class="ic" aria-hidden="true">☎</span>Customer calls<span class="badge" id="callBadge" hidden></span></a>
     <a href="#install-base" data-s="SIDs"><span class="ic" aria-hidden="true">☰</span>All SIDs</a>
     <a href="#accounts" data-s="Customers"><span class="ic" aria-hidden="true">🏢</span>Customers</a>
     <span class="sep"></span>
@@ -140,6 +142,7 @@ main{padding:28px clamp(16px,3vw,40px) 64px;max-width:1280px;width:100%}
 </style>
 <section class="view" id="v-dashboard">
   <div class="head"><div><h2 id="dashTitle">What needs attention</h2><p class="mute" id="dashSub"></p></div></div>
+  <div id="callNote"></div>
   <div class="tiles" id="attn"></div>
   <div class="grid2">
     <div class="card"><h3>Target vs achievement</h3><p class="sub">FY26-27, from the latest tracker upload</p><div id="tgtBox"></div></div>
@@ -231,8 +234,11 @@ table.t{width:100%;border-collapse:collapse;font-size:14px}
     <div class="card"><h3>Who can do what</h3>
       <ul class="list"><li><span>Admin password</span><b>Everything: add, edit, renew and import SIDs; upload figures</b></li><li><span>Team password</span><b>See everything, log and close follow-ups, export to Excel</b></li></ul>
       <p class="sub">Change either password in Cloudflare (Pages project → Settings → Variables and secrets), then redeploy. Everyone using that password is logged out.</p></div>
+    <div class="card"><h3>3. Customer support portal</h3><div id="admPortal"></div></div>
   </div>
 </section>
+
+<section class="view" id="v-calls"></section>
 
 <section class="view" id="v-add-sid">
   <div class="head"><div><h2 id="formTitle">Add a SID</h2><p class="mute">Fill the main details. Everything else is optional under “More details”.</p></div></div>
@@ -539,6 +545,7 @@ function showAcc(key){
   ${a.po.length?`<h4>AMC POs 26-27</h4>${t(['Contract','SIDs','Period','Total'],a.po.map(p=>`<tr><td>${esc(p.contractNo||'')}</td><td>${esc(p.sids||'')}</td><td>${esc(fd(p.from))} – ${esc(fd(p.to))}</td><td class="num">${inr(p.total)}</td></tr>`).join(''))}`:''}
   ${a.ar.length?`<h4>Receivables</h4>${t(['Invoice','Date','Ageing','Outstanding'],a.ar.map(x=>`<tr><td>${esc(x.invNo||'')}</td><td>${esc(fd(x.invDate))}</td><td>${esc(x.ageing||'')}</td><td class="num">${inr(x.outstanding)}</td></tr>`).join(''))}`:''}
   ${actsHtml(x=>x.accKey===key||a.sids.some(r=>r._id===x.sidId),{accKey:key,account:a.name})}`;
+  if(window.W2Calls)W2Calls.accSection(a);
   openDrawer();
 }
 
@@ -600,7 +607,7 @@ async function save(again){
 form.addEventListener('submit',e=>{e.preventDefault();save(false)});$('#saveNew').addEventListener('click',()=>save(true));$('#resetBtn').addEventListener('click',()=>loadForm(null));
 
 /* ---------- routing & events ---------- */
-const VIEWS={dashboard:renderDash,'install-base':renderIB,accounts:renderAcc,renewals:renderBoard,'follow-ups':renderFU,'add-sid':setupForm,admin:renderAdmin};
+const VIEWS={dashboard:()=>{renderDash();window.W2Calls&&W2Calls.dashNote()},'install-base':renderIB,accounts:renderAcc,renewals:renderBoard,'follow-ups':renderFU,'add-sid':setupForm,admin:()=>{renderAdmin();window.W2Calls&&W2Calls.adminCard()},calls:()=>window.W2Calls&&W2Calls.render()};
 /* ---------- roles: master admin vs team ---------- */
 function applyRole(){
   $$('nav a.add,#v-install-base .act').forEach(x=>x.hidden=!S.canWrite);$('nav a.adm').hidden=!S.canWrite;
@@ -801,6 +808,7 @@ $('#widget').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches
 })();
 
 /* ---------- boot ---------- */
+window.W2CRM={S,esc,fd,days,expiryOf,segChip,expChip,buildAccounts,openDrawer,closeDrawer,showSid,showAcc,banner};
 route();
 applyRole();
 fetch('data.json').then(r=>r.json()).then(j=>{S.base=j;applyFigures()}).catch(()=>{if(!S.fig?.info)banner('Couldn’t load the targets/invoice snapshot; install base still works.')});
@@ -815,7 +823,7 @@ loadFigures();document.addEventListener('visibilitychange',()=>{if(document.visi
   let t=setTimeout(()=>status('Still connecting — data may be out of date',false),10000),gotS=false,gotA=false;
   db.collection('sids').onSnapshot(snap=>{S.sids=new Map(snap.docs.map(d=>[d.id,{...d.data(),_id:d.id}]));gotS=true;if(!snap.metadata.fromCache){clearTimeout(t);status(`Live · ${S.sids.size} SIDs`,true);}renderAll()},
     err=>{clearTimeout(t);status('Disconnected',false);banner('Couldn’t load the install base ('+(err.message||err.code)+'). Reload the page to try again.')});
-  db.collection('activities').onSnapshot(snap=>{S.acts=snap.docs.map(d=>({...d.data(),_id:d.id}));gotA=true;renderWidget();const v=location.hash.slice(1);if(v==='follow-ups'||v==='renewals')VIEWS[v]();if(S.open&&!S.open.imp&&!$('#noteForm textarea')?.value&&!$('#renForm'))(S.open.sid?showSid(S.open.sid):showAcc(S.open.acc))},err=>{});
+  db.collection('activities').onSnapshot(snap=>{S.acts=snap.docs.map(d=>({...d.data(),_id:d.id}));gotA=true;renderWidget();const v=location.hash.slice(1);if(v==='follow-ups'||v==='renewals')VIEWS[v]();if(S.open&&!S.open.imp&&!$('#noteForm textarea')?.value&&!$('#renForm')&&!$('#portalForm')&&!$('.creds'))(S.open.sid?showSid(S.open.sid):showAcc(S.open.acc))},err=>{});
 })();
 }
 </script>
