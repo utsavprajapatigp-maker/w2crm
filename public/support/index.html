@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0f172a">
+<link rel="manifest" href="/support/manifest.webmanifest">
+<link rel="icon" href="/support/icon.svg" type="image/svg+xml">
+<title>W2 Support</title>
+<style>
+:root{color-scheme:light;--bg:#f4f6f9;--card:#fff;--ink:#1f2937;--mute:#6b7280;--line:#e5e7eb;--field:#d1d5db;--soft:#f3f4f6;
+  --em:#2563eb;--em2:#1d4ed8;--emSoft:#dbeafe;--good:#166534;--goodSoft:#dcfce7;--warn:#92400e;--warnSoft:#fef3c7;--bad:#b91c1c;--badSoft:#fef2f2;--side:#0f172a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;-webkit-text-size-adjust:100%}
+h1,h2,h3{margin:0;line-height:1.2}
+a{color:var(--em2)}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid #93c5fd;outline-offset:2px}
+[hidden]{display:none!important}
+.top{position:sticky;top:0;z-index:20;background:var(--side);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;display:flex;align-items:center;gap:12px}
+.mark{width:36px;height:36px;border-radius:10px;background:var(--em);display:grid;place-items:center;font-weight:800;font-size:14px;flex:none}
+.top .who{font-weight:700;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.top nav{display:none}
+.back{display:none;width:44px;height:44px;border:0;background:transparent;border-radius:10px;cursor:pointer;place-items:center;margin-left:-8px}
+body.sub .back{display:grid}body.sub .top .mark{display:none}
+main{max-width:760px;margin:0 auto;padding:16px 16px calc(96px + env(safe-area-inset-bottom))}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;background:#fff;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(3,1fr);padding:4px 6px calc(6px + env(safe-area-inset-bottom))}
+.tabs a{min-height:54px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-decoration:none;color:var(--mute);font-size:12.5px;font-weight:600;border-radius:12px}
+.tabs a[aria-current=page]{color:var(--em2)}
+.tabs svg{width:24px;height:24px}
+.view{display:none}.view.on{display:grid;gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+.big{display:flex;align-items:center;justify-content:center;gap:10px;min-height:58px;border-radius:16px;background:var(--em);color:#fff;font-weight:700;font-size:18px;text-decoration:none;border:0;cursor:pointer;width:100%}
+.big:hover{background:var(--em2)}.big:disabled{opacity:.6;cursor:default}
+.btn{min-height:48px;padding:0 18px;border-radius:12px;border:1px solid var(--field);background:#fff;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;color:var(--ink)}
+.btn:hover{background:var(--soft)}.btn.pri{background:var(--em);border-color:var(--em);color:#fff}.btn.pri:hover{background:var(--em2)}
+.sec{display:flex;justify-content:space-between;align-items:baseline;margin-top:6px}.sec h2{font-size:17px}
+.muted{color:var(--mute)}.small{font-size:14px}
+.chip{display:inline-block;padding:3px 10px;border-radius:99px;font-size:13px;font-weight:600;white-space:nowrap;background:var(--soft);color:#374151}
+.s-Received,.s-Waiting{background:var(--warnSoft);color:var(--warn)}.s-Engineer,.s-Visit{background:var(--emSoft);color:var(--em2)}.s-Closed{background:var(--goodSoft);color:var(--good)}
+.u-down{background:var(--badSoft);color:var(--bad)}
+.call{display:grid;gap:4px;text-decoration:none;color:inherit;background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+.call:hover{border-color:#bfdbfe}
+.call .row{display:flex;justify-content:space-between;gap:10px;align-items:center}
+.call .w2{font-size:14px;background:var(--soft);border-radius:10px;padding:8px 10px;margin-top:4px}
+.sys{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}.sys:last-child{border-bottom:0}
+.dot{width:10px;height:10px;border-radius:50%;flex:none}.dot.ok{background:#16a34a}.dot.no{background:#dc2626}
+.empty{color:var(--mute);text-align:center;padding:18px 8px}
+details.closed summary{cursor:pointer;font-weight:600;color:var(--em2);padding:6px 0;list-style:none}details.closed summary::-webkit-details-marker{display:none}
+details.closed[open] summary{margin-bottom:10px}
+.f{display:grid;gap:18px}
+fieldset{border:0;margin:0;padding:0;display:grid;gap:10px}
+legend{font-weight:700;font-size:17px;margin-bottom:10px;padding:0}
+label.fl{display:grid;gap:6px;font-weight:600;font-size:15px}
+input[type=text],input[type=tel],input[type=password],input[type=email],select,textarea{width:100%;min-height:50px;padding:10px 14px;border:1px solid var(--field);border-radius:12px;background:#fff;font-size:16px}
+textarea{min-height:110px;resize:vertical;line-height:1.45}
+.pick{display:grid;gap:8px}
+.pick label{display:flex;gap:12px;align-items:flex-start;border:1px solid var(--field);border-radius:14px;padding:14px;cursor:pointer;background:#fff}
+.pick input{width:22px;height:22px;margin:2px 0 0;flex:none;accent-color:var(--em)}
+.pick label:has(input:checked){border:2px solid var(--em);background:#eff6ff;padding:13px}
+.pick b{display:block}.pick span{font-size:14px;color:var(--mute)}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.seg label{min-height:50px;border:1px solid var(--field);border-radius:12px;display:flex;align-items:center;justify-content:center;gap:6px;font-weight:600;font-size:15px;cursor:pointer;background:#fff;text-align:center;padding:4px}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg label:has(input:checked){border:2px solid var(--em);background:#eff6ff;color:var(--em2)}
+.seg label.down:has(input:checked){border-color:#dc2626;background:var(--badSoft);color:var(--bad)}
+.seg label:has(input:focus-visible){outline:3px solid #93c5fd;outline-offset:2px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px}
+.photos{display:flex;flex-wrap:wrap;gap:10px}
+.ph{position:relative;width:92px;height:92px;border-radius:12px;overflow:hidden;background:var(--soft);border:1px solid var(--line)}
+.ph img{width:100%;height:100%;object-fit:cover;display:block}
+.ph button{position:absolute;top:4px;right:4px;width:30px;height:30px;border-radius:50%;border:0;background:rgb(15 23 42/.75);color:#fff;font-size:16px;cursor:pointer;display:grid;place-items:center}
+.ph.busy::after{content:"…";position:absolute;inset:0;display:grid;place-items:center;font-size:26px;color:var(--mute)}
+a.ph{display:block}
+.addph{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.addph label{min-height:50px}
+.addph input{display:none}
+.msg{border-radius:12px;padding:12px 14px;font-size:15px}.msg.bad{background:var(--badSoft);color:var(--bad)}.msg.ok{background:var(--goodSoft);color:var(--good)}
+.steps{display:grid;gap:14px}
+.step{display:flex;gap:12px;align-items:flex-start}
+.step i{width:24px;height:24px;border-radius:50%;border:3px solid #cbd5e1;flex:none;margin-top:1px}
+.step.done i{background:var(--em);border-color:var(--em)}
+.step.now i{background:#fff;border-color:var(--em);box-shadow:0 0 0 4px var(--emSoft)}
+.step b{display:block}.step span{font-size:14px;color:var(--mute)}
+.upd{display:grid;gap:12px}
+.u{display:flex;gap:10px}
+.av{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:13px;flex:none;background:var(--soft);color:#374151}
+.av.w2{background:var(--em);color:#fff}
+.u .t{white-space:pre-line;overflow-wrap:anywhere}
+.dl{display:grid;grid-template-columns:8.5em 1fr;gap:6px 12px;font-size:15px;margin:0}.dl dt{color:var(--mute)}.dl dd{margin:0;overflow-wrap:anywhere}
+.banner{background:#ecfdf5;border:1px solid #a7f3d0;color:var(--good);border-radius:14px;padding:14px 16px;font-weight:600}
+.offline{background:var(--warnSoft);color:var(--warn);text-align:center;font-size:14px;padding:6px}
+@media(min-width:760px){
+  .tabs{display:none}
+  .top{padding:12px 24px}.top nav{display:flex;gap:4px}
+  .top nav a{color:#cbd5e1;text-decoration:none;padding:10px 14px;border-radius:10px;font-weight:600;font-size:15px}
+  .top nav a[aria-current=page]{background:#1e293b;color:#fff}
+  main{padding:28px 24px 48px}
+  .back{display:none!important}body.sub .top .mark{display:grid}
+}
+</style>
+</head>
+<body>
+<div class="offline" id="offline" hidden>No internet connection. Check your signal and try again.</div>
+<header class="top">
+  <button class="back" id="back" type="button" aria-label="Back"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
+  <div class="mark" aria-hidden="true">W2</div>
+  <div class="who" id="who">W2 Support</div>
+  <nav aria-label="Sections"><a href="#home">Home</a><a href="#new">Register a call</a><a href="#account">Account</a></nav>
+</header>
+<main>
+  <section class="view" id="v-home" aria-labelledby="hi">
+    <div id="flash"></div>
+    <h1 id="hi" style="font-size:24px">Hello</h1>
+    <a class="big" href="#new"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Register a new call</a>
+    <div class="sec"><h2>Open calls</h2><span class="muted small" id="openN"></span></div>
+    <div id="openList" style="display:grid;gap:10px"></div>
+    <details class="closed" id="closedBox" hidden><summary id="closedSum">Closed calls</summary><div id="closedList" style="display:grid;gap:10px"></div></details>
+    <div class="sec"><h2>My systems</h2></div>
+    <div class="card" id="sysList" style="padding:4px 16px"></div>
+  </section>
+
+  <section class="view" id="v-new" aria-labelledby="newT">
+    <h1 id="newT" style="font-size:24px">Register a call</h1>
+    <form class="f" id="newForm" novalidate>
+      <fieldset><legend>1. Which system?</legend><div class="pick" id="sysPick"></div></fieldset>
+      <fieldset><legend>2. What is the problem?</legend>
+        <label class="fl">Problem type<select name="problem" id="probSel"></select></label>
+        <div class="fl" role="group" aria-labelledby="urgL"><span id="urgL">How urgent?</span><div class="seg" id="urg"></div></div>
+        <label class="fl">Describe what is happening<textarea name="text" maxlength="3000" placeholder="e.g. Server does not start since morning. Amber light on the front panel."></textarea></label>
+      </fieldset>
+      <fieldset><legend>3. Photos <span class="muted small" style="font-weight:400">(optional, up to 5)</span></legend>
+        <div class="addph"><label class="btn pri"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Take photo<input type="file" accept="image/*" capture="environment" data-ph="new"></label>
+          <label class="btn">From gallery<input type="file" accept="image/*" multiple data-ph="new"></label></div>
+        <div class="photos" id="newPhotos"></div>
+        <span class="muted small">Photos of error messages, lights on the panel or damaged parts help the engineer bring the right parts.</span>
+      </fieldset>
+      <fieldset><legend>4. Who should the engineer contact?</legend>
+        <div class="grid2">
+          <label class="fl">Name<input type="text" name="contactName" autocomplete="name" maxlength="80"></label>
+          <label class="fl">Mobile<input type="tel" name="phone" autocomplete="tel" inputmode="tel" maxlength="30"></label>
+          <label class="fl">Best time to visit<select name="visitTime"><option>Any time</option><option>Morning</option><option>Afternoon</option><option>Evening</option></select></label>
+        </div>
+      </fieldset>
+      <div class="msg bad" id="newMsg" role="alert" hidden></div>
+      <button class="big" type="submit" id="newGo">Submit call</button>
+      <p class="muted small" style="margin:0;text-align:center">You'll get a call number straight away and can follow it here.</p>
+    </form>
+  </section>
+
+  <section class="view" id="v-call" aria-live="polite"></section>
+
+  <section class="view" id="v-account" aria-labelledby="accT">
+    <h1 id="accT" style="font-size:24px">Account</h1>
+    <div class="card"><dl class="dl" id="accInfo"></dl></div>
+    <form class="card f" id="pwForm" novalidate>
+      <h2 style="font-size:17px">Change password</h2>
+      <label class="fl">Current password<input type="password" name="current" autocomplete="current-password"></label>
+      <label class="fl">New password <span class="muted small" style="font-weight:400">at least 8 characters</span><input type="password" name="next" autocomplete="new-password" minlength="8"></label>
+      <div class="msg" id="pwMsg" role="status" hidden></div>
+      <button class="btn pri" type="submit">Save new password</button>
+    </form>
+    <div class="card small muted" id="a2hs">Tip: add this page to your phone's home screen. On Android tap ⋮ then <b>Add to Home screen</b>; on iPhone tap Share then <b>Add to Home Screen</b>.</div>
+    <button class="btn" type="button" id="logout" style="width:100%">Sign out</button>
+  </section>
+</main>
+<nav class="tabs" aria-label="Sections">
+  <a href="#home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6h-6v6H4a1 1 0 01-1-1z"/></svg>Home</a>
+  <a href="#new"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>New call</a>
+  <a href="#account"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>Account</a>
+</nav>
+<script>
+{
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const S = { me: null, calls: [], newPhotos: [], addPhotos: [], flash: "" };
+const store = { get: (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
+
+async function api(method, url, body) {
+  let r;
+  try { r = await fetch(url, { method, credentials: "same-origin", headers: body ? { "Content-Type": "application/json" } : {}, body: body ? JSON.stringify(body) : undefined }); }
+  catch (e) { throw new Error("No internet connection. Please try again."); }
+  if (r.status === 401) { location.href = "/support/login.html"; throw new Error("Please sign in again."); }
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || "Something went wrong. Please try again.");
+  return j;
+}
+const fdt = (s) => { const d = new Date(s); return isNaN(d) ? "" : d.toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }); };
+const fd = (s) => { if (!s) return ""; const d = new Date(String(s).slice(0, 10) + "T00:00:00"); return isNaN(d) ? "" : d.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }); };
+const stChip = (s) => `<span class="chip s-${esc(String(s || "").split(" ")[0])}">${esc(s)}</span>`;
+const supText = (s) => s.active ? `${s.kind} till ${fd(s.until)}` : s.until ? `${s.kind} ended ${fd(s.until)}` : "No active support contract";
+const sysName = (s) => `${s.sid ? "SID " + s.sid : "System"}${s.product ? " · " + s.product : ""}`;
+
+/* ---------- home ---------- */
+function callCard(c) {
+  return `<a class="call" href="#call/${esc(c.id)}"><div class="row"><b>${esc(c.id)}</b>${stChip(c.status)}</div>
+    <div>${esc(c.problem)}${c.urgency === "System down" ? ' <span class="chip u-down">System down</span>' : ""}</div>
+    <div class="muted small">${esc(c.sid ? "SID " + c.sid : c.product)} · ${esc(fdt(c.createdAt))}${c.photos ? ` · ${c.photos} photo${c.photos > 1 ? "s" : ""}` : ""}</div>
+    ${c.lastFromW2 && c.status !== "Closed" ? `<div class="w2"><b>W2:</b> ${esc(c.lastFromW2.split("\n").join(" "))}</div>` : ""}</a>`;
+}
+function renderHome() {
+  const m = S.me; if (!m) return;
+  $("#hi").textContent = `Hello${m.contact ? ", " + m.contact.split(" ")[0] : ""}`;
+  $("#flash").innerHTML = S.flash ? `<div class="banner" role="status">${esc(S.flash)}</div>` : ""; S.flash = "";
+  const open = S.calls.filter((c) => c.status !== "Closed"), closed = S.calls.filter((c) => c.status === "Closed");
+  $("#openN").textContent = open.length ? `${open.length}` : "";
+  $("#openList").innerHTML = open.map(callCard).join("") || '<div class="card empty">No open calls. If something is wrong, register a call above.</div>';
+  $("#closedBox").hidden = !closed.length; $("#closedSum").textContent = `Closed calls (${closed.length})`; $("#closedList").innerHTML = closed.map(callCard).join("");
+  $("#sysList").innerHTML = m.systems.map((s) => `<div class="sys"><div><b>${esc(sysName(s))}</b><div class="small ${s.active ? "muted" : ""}" style="${s.active ? "" : "color:var(--bad)"}">${esc(supText(s))}${s.location ? " · " + esc(s.location) : ""}</div></div><span class="dot ${s.active ? "ok" : "no"}" aria-hidden="true"></span></div>`).join("") || '<div class="empty">No systems are linked to your login yet. Please contact W2.</div>';
+}
+
+/* ---------- photos: shrink on the phone before sending ---------- */
+async function shrink(file) {
+  let img;
+  try { img = await createImageBitmap(file, { imageOrientation: "from-image" }); }
+  catch (e) { img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error("This photo couldn't be read. Try another one.")); i.src = URL.createObjectURL(file); }); }
+  for (const [max, q] of [[1600, 0.78], [1280, 0.7], [1024, 0.62]]) {
+    const k = Math.min(1, max / Math.max(img.width, img.height)), w = Math.round(img.width * k), h = Math.round(img.height * k);
+    const c = document.createElement("canvas"); c.width = w; c.height = h; c.getContext("2d").drawImage(img, 0, 0, w, h);
+    const url = c.toDataURL("image/jpeg", q), b64 = url.slice(url.indexOf(",") + 1);
+    if (b64.length < 800 * 1024) return { mime: "image/jpeg", b64, url };
+  }
+  throw new Error("This photo is too large. Try another one.");
+}
+function photoTiles(list, key) {
+  return list.map((p, i) => `<div class="ph${p.busy ? " busy" : ""}">${p.url ? `<img src="${p.url}" alt="Photo ${i + 1}">` : ""}<button type="button" data-rm="${key}:${i}" aria-label="Remove photo ${i + 1}">✕</button></div>`).join("");
+}
+function drawPhotos() { $("#newPhotos").innerHTML = photoTiles(S.newPhotos, "new"); const a = $("#addPhotos"); if (a) a.innerHTML = photoTiles(S.addPhotos, "add"); }
+document.addEventListener("change", async (e) => {
+  const inp = e.target.closest("input[type=file][data-ph]"); if (!inp) return;
+  const key = inp.dataset.ph, list = key === "new" ? S.newPhotos : S.addPhotos, files = [...inp.files]; inp.value = "";
+  for (const f of files) {
+    if (list.length >= 5) { alert("Up to 5 photos at a time."); break; }
+    const p = { busy: true }; list.push(p); drawPhotos();
+    try { Object.assign(p, await shrink(f), { busy: false }); } catch (err) { list.splice(list.indexOf(p), 1); alert(err.message); }
+    drawPhotos();
+  }
+});
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-rm]"); if (!b) return;
+  const [key, i] = b.dataset.rm.split(":"); (key === "new" ? S.newPhotos : S.addPhotos).splice(+i, 1); drawPhotos();
+});
+
+/* ---------- new call ---------- */
+function setupNew() {
+  const m = S.me, f = $("#newForm"); if (!m) return;
+  if (!$("#sysPick").dataset.done) {
+    const pre = (location.hash.split("/")[1] || "");
+    $("#sysPick").innerHTML = m.systems.map((s, i) => `<label><input type="radio" name="sidId" value="${esc(s.id)}" ${m.systems.length === 1 || s.id === pre ? "checked" : ""}><span style="color:inherit"><b>${esc(sysName(s))}</b><span style="${s.active ? "" : "color:var(--bad)"}">${esc(supText(s))}${s.location ? " · " + esc(s.location) : ""}</span></span></label>`).join("") || '<div class="empty">No systems are linked to your login. Please contact W2.</div>';
+    $("#probSel").innerHTML = m.problems.map((p) => `<option>${esc(p)}</option>`).join("");
+    $("#urg").innerHTML = m.urgency.map((u) => `<label class="${u === "System down" ? "down" : ""}"><input type="radio" name="urgency" value="${esc(u)}" ${u === "Normal" ? "checked" : ""}>${esc(u)}</label>`).join("");
+    f.contactName.value = store.get("w2sup-contact") || m.contact || ""; f.phone.value = store.get("w2sup-phone") || m.phone || "";
+    $("#sysPick").dataset.done = "1";
+  }
+  drawPhotos();
+}
+$("#newForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const f = e.target, msg = $("#newMsg"), go = $("#newGo"), v = (n) => (f.elements[n]?.value || "").trim();
+  const sidId = f.querySelector("input[name=sidId]:checked")?.value, urgency = f.querySelector("input[name=urgency]:checked")?.value;
+  const err = !sidId ? "Choose which system has the problem." : v("text").length < 5 ? "Describe the problem in a few words." : !v("contactName") ? "Give the name of the person the engineer should contact." : v("phone").replace(/\D/g, "").length < 6 ? "Give a mobile number for the engineer." : S.newPhotos.some((p) => p.busy) ? "Wait a moment, a photo is still being prepared." : "";
+  if (err) { msg.textContent = err; msg.hidden = false; msg.scrollIntoView({ block: "center", behavior: "smooth" }); return; }
+  msg.hidden = true; go.disabled = true; go.textContent = S.newPhotos.length ? "Sending photos…" : "Sending…";
+  try {
+    const r = await api("POST", "/api/portal/calls", { sidId, problem: v("problem"), urgency, text: v("text"), contactName: v("contactName"), phone: v("phone"), visitTime: v("visitTime"), photos: S.newPhotos.map((p) => ({ mime: p.mime, b64: p.b64 })) });
+    store.set("w2sup-contact", v("contactName")); store.set("w2sup-phone", v("phone"));
+    f.elements.text.value = ""; S.newPhotos = []; drawPhotos(); $("#sysPick").dataset.done = "";
+    S.flash = `Call ${r.id} registered. W2 has been told and will contact you.`;
+    await loadCalls(); location.hash = "call/" + r.id;
+  } catch (er) { msg.textContent = er.message; msg.hidden = false; }
+  finally { go.disabled = false; go.textContent = "Submit call"; }
+});
+
+/* ---------- one call ---------- */
+const FLOW = ["Received", "Engineer assigned", "Visit planned", "Closed"];
+async function renderCall(id) {
+  const box = $("#v-call");
+  box.innerHTML = '<div class="card empty">Loading…</div>';
+  let c; try { c = await api("GET", "/api/portal/calls/" + encodeURIComponent(id)); } catch (e) { box.innerHTML = `<div class="msg bad">${esc(e.message)}</div><a class="btn" href="#home">Back to home</a>`; return; }
+  const at = c.status === "Waiting for parts" ? 2 : FLOW.indexOf(c.status), when = (s) => (c.updates.find((u) => u.from === "w2" && u.text.includes(s)) || {}).at;
+  const steps = [
+    ["Received", fdt(c.createdAt)],
+    ["Engineer assigned", c.engineer ? c.engineer + (when("Engineer") ? " · " + fdt(when("Engineer")) : "") : "We'll let you know who is coming"],
+    [c.status === "Waiting for parts" ? "Waiting for parts" : "Visit", c.visitDate ? "On " + fd(c.visitDate) : c.status === "Waiting for parts" ? "Parts are on the way" : "Date to be fixed"],
+    ["Closed", c.status === "Closed" ? fdt(when("closed") || c.updatedAt) : ""],
+  ];
+  const flash = S.flash; S.flash = "";
+  box.innerHTML = `${flash ? `<div class="banner" role="status">${esc(flash)}</div>` : ""}
+    <div><h1 style="font-size:24px">Call ${esc(c.id)}</h1><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">${stChip(c.status)}${c.urgency === "System down" ? '<span class="chip u-down">System down</span>' : ""}</div></div>
+    <div class="card steps">${steps.map(([t, s], i) => `<div class="step ${i < at || (i === at && c.status === "Closed") ? "done" : i === at ? "now" : ""}"><i aria-hidden="true"></i><div><b>${esc(t)}</b><span>${esc(s)}</span></div></div>`).join("")}</div>
+    <div class="card" style="display:grid;gap:10px"><h2 style="font-size:17px">Your problem</h2><div style="white-space:pre-line;overflow-wrap:anywhere">${esc(c.text)}</div>
+      <dl class="dl"><dt>System</dt><dd>${esc(c.sid ? "SID " + c.sid : "")}${c.product ? " · " + esc(c.product) : ""}</dd><dt>Problem type</dt><dd>${esc(c.problem)}</dd><dt>Contact</dt><dd>${esc(c.contactName)} · ${esc(c.phone)}</dd><dt>Best time</dt><dd>${esc(c.visitTime)}</dd></dl>
+      ${c.photos.length ? `<div class="photos">${c.photos.map((p, i) => `<a class="ph" href="/api/portal/photo/${esc(p)}" target="_blank" rel="noopener"><img src="/api/portal/photo/${esc(p)}" alt="Photo ${i + 1}" loading="lazy"></a>`).join("")}</div>` : ""}</div>
+    <div class="card upd"><h2 style="font-size:17px">Updates</h2>${c.updates.slice().reverse().map((u) => `<div class="u"><div class="av ${u.from === "w2" ? "w2" : ""}" aria-hidden="true">${u.from === "w2" ? "W2" : esc((u.name || "?").split(" ").map((x) => x[0]).join("").slice(0, 2).toUpperCase())}</div><div><div class="small"><b>${esc(u.name)}</b> <span class="muted">· ${esc(fdt(u.at))}</span></div><div class="t">${esc(u.text)}</div>${u.photos && u.photos.length ? `<div class="small muted">${u.photos.length} photo${u.photos.length > 1 ? "s" : ""}</div>` : ""}</div></div>`).join("")}</div>
+    ${c.status === "Closed" ? `<div class="card small muted">This call is closed. If the problem comes back, <a href="#new">register a new call</a>.</div>` : `
+    <form class="card f" id="addForm" novalidate><h2 style="font-size:17px">Add a note or photos</h2>
+      <label class="fl"><span class="muted small" style="font-weight:400">Anything new for the engineer?</span><textarea name="text" maxlength="2000" style="min-height:80px" placeholder="e.g. The light is now red"></textarea></label>
+      <div class="addph"><label class="btn"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Take photo<input type="file" accept="image/*" capture="environment" data-ph="add"></label><label class="btn">From gallery<input type="file" accept="image/*" multiple data-ph="add"></label></div>
+      <div class="photos" id="addPhotos"></div>
+      <div class="msg bad" id="addMsg" role="alert" hidden></div>
+      <button class="btn pri" type="submit" id="addGo">Send</button></form>`}`;
+  drawPhotos();
+  const af = $("#addForm");
+  if (af) af.addEventListener("submit", async (e) => {
+    e.preventDefault(); const msg = $("#addMsg"), go = $("#addGo"), text = af.elements.text.value.trim();
+    if (!text && !S.addPhotos.length) { msg.textContent = "Write a note or add a photo."; msg.hidden = false; return; }
+    if (S.addPhotos.some((p) => p.busy)) { msg.textContent = "Wait a moment, a photo is still being prepared."; msg.hidden = false; return; }
+    go.disabled = true; go.textContent = "Sending…"; msg.hidden = true;
+    try { await api("POST", "/api/portal/calls/" + encodeURIComponent(id), { text, photos: S.addPhotos.map((p) => ({ mime: p.mime, b64: p.b64 })) }); S.addPhotos = []; S.flash = "Sent to W2."; await loadCalls(); renderCall(id); window.scrollTo(0, 0); }
+    catch (er) { msg.textContent = er.message; msg.hidden = false; go.disabled = false; go.textContent = "Send"; }
+  });
+}
+
+/* ---------- account ---------- */
+function renderAccount() {
+  const m = S.me; if (!m) return;
+  $("#accInfo").innerHTML = `<dt>Company</dt><dd>${esc(m.name)}</dd><dt>Customer ID</dt><dd><b>${esc(m.id)}</b></dd>${m.contact ? `<dt>Contact</dt><dd>${esc(m.contact)}</dd>` : ""}${m.email ? `<dt>Email</dt><dd>${esc(m.email)}</dd>` : ""}<dt>Systems</dt><dd>${m.systems.length}</dd>`;
+}
+$("#pwForm").addEventListener("submit", async (e) => {
+  e.preventDefault(); const f = e.target, msg = $("#pwMsg");
+  const show = (t, ok) => { msg.textContent = t; msg.className = "msg " + (ok ? "ok" : "bad"); msg.hidden = false; };
+  if (f.next.value.length < 8) return show("Use at least 8 characters for the new password.");
+  try { await api("POST", "/api/portal/password", { current: f.current.value, next: f.next.value }); f.reset(); show("Password changed. Use the new one next time you sign in.", true); }
+  catch (er) { show(er.message); }
+});
+$("#logout").addEventListener("click", async () => { try { await fetch("/api/portal/logout", { method: "POST", credentials: "same-origin" }); } catch (e) {} location.href = "/support/login.html"; });
+
+/* ---------- routing ---------- */
+function route() {
+  const h = location.hash.slice(1) || "home", [v, arg] = h.split("/");
+  const view = ["home", "new", "call", "account"].includes(v) ? v : "home";
+  $$(".view").forEach((s) => s.classList.toggle("on", s.id === "v-" + view));
+  $$(".tabs a,.top nav a").forEach((a) => { const t = a.getAttribute("href").slice(1); if ((t === view) || (t === "home" && view === "call")) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
+  document.body.classList.toggle("sub", view !== "home");
+  if (view === "home") renderHome(); else if (view === "new") setupNew(); else if (view === "call") renderCall(arg); else renderAccount();
+  window.scrollTo(0, 0);
+}
+let navs = 0;
+$("#back").addEventListener("click", () => { if (navs > 0) history.back(); else location.hash = "home"; });
+addEventListener("hashchange", () => { navs++; route(); });
+addEventListener("online", () => ($("#offline").hidden = true)); addEventListener("offline", () => ($("#offline").hidden = false));
+
+async function loadCalls() { S.calls = await api("GET", "/api/portal/calls"); }
+async function refresh() {
+  try { await loadCalls(); const v = (location.hash.slice(1) || "home").split("/")[0]; if (v === "home") renderHome(); } catch (e) {}
+}
+setInterval(() => { if (document.visibilityState === "visible") refresh(); }, 60000);
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") refresh(); });
+(async () => {
+  try { S.me = await api("GET", "/api/portal/me"); $("#who").textContent = S.me.name; await loadCalls(); }
+  catch (e) { $("main").insertAdjacentHTML("afterbegin", `<div class="msg bad">${esc(e.message)}</div>`); }
+  route();
+})();
+}
+</script>
+</body>
+</html>
