@@ -57,25 +57,51 @@ main{padding:28px clamp(16px,3vw,40px) 64px;max-width:1280px;width:100%}
 .head{display:flex;align-items:end;gap:16px;flex-wrap:wrap;margin-bottom:20px}.head p{margin:4px 0 0}.head .act{margin-inline-start:auto;display:flex;gap:8px;flex-wrap:wrap}
 .banner{padding:12px 16px;border-radius:10px;background:var(--pink);color:var(--pinkInk);margin-bottom:16px;display:none}
 @media(max-width:860px){
-  .app{grid-template-columns:1fr}
-  .side{position:sticky;top:0;z-index:20;height:auto;flex-direction:row;flex-wrap:wrap;align-items:center;padding:10px 12px;gap:10px}
-  .brand small{display:none}
-  nav{display:flex;overflow-x:auto;width:100%;order:3}nav a{flex:none;padding:8px 12px}nav .sep{display:none}
-  .sidefoot{margin:0 0 0 auto;display:flex;gap:8px;align-items:center}.sidefoot .sync,.sidefoot .who{display:none}.sidefoot .btn{width:auto}
+  /* phone and small tablet: slim top bar, menu as a tab bar fixed to the bottom of the screen */
+  .app{grid-template-columns:1fr;grid-template-rows:auto 1fr;align-content:start}
+  .side{position:static;height:auto;flex-direction:row;flex-wrap:nowrap;align-items:center;padding:8px 12px;gap:10px}
+  .brand{padding:0}.brand small{display:none}.mark{width:32px;height:32px}
+  nav{position:fixed;inset-inline:0;bottom:0;z-index:30;display:flex;gap:0;background:var(--side);border-top:1px solid #1e293b;padding:4px 4px calc(4px + env(safe-area-inset-bottom));box-shadow:0 -4px 16px rgb(15 23 42/.2)}
+  nav a{flex:1 1 0;flex-direction:column;gap:2px;padding:6px 2px;min-height:52px;justify-content:center;font-size:0;border-radius:10px}
+  nav a .ic{font-size:20px;width:auto;line-height:1}
+  nav a::after{content:attr(data-s);font-size:11px;font-weight:600;line-height:1.1;white-space:nowrap}
+  nav a.add{display:none!important}nav .sep{display:none}
+  .sidefoot{margin:0 0 0 auto;display:flex;gap:6px;align-items:center;padding:0}.sidefoot .sync,.sidefoot .who{display:none}
+  .sidefoot .btn{width:auto;min-height:38px;padding:0 12px}#installBtn,#widgetBtn{display:none!important}
+  main{padding:18px 14px calc(88px + env(safe-area-inset-bottom))}
+  h2{font-size:21px}.head{margin-bottom:14px}.head .act{margin-inline-start:0;width:100%}.head .act>*{flex:1 1 auto}
+  /* 16px text in fields stops iPhones zooming in on every tap */
+  input,select,textarea{font-size:16px!important}
+  .btn{min-height:44px}
+  .filters select{flex:1 1 140px}
+  main .tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}main .tile{padding:12px 14px}main .tile b{font-size:28px}main .tile small{display:none}
+  .card{padding:16px}.rw{grid-template-columns:6em minmax(0,1fr) auto}
+  /* renewals: one column at a time, swipe sideways for the next */
+  .board{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:86%;scroll-snap-type:x mandatory;margin-inline:-14px;padding-inline:14px;scroll-padding-inline:14px}
+  .col{scroll-snap-align:start}
+  main .formbar{bottom:calc(61px + env(safe-area-inset-bottom));padding:10px 0}
+  .pager{justify-content:space-between}
+  /* SID details: full screen, name on its own line, buttons underneath */
+  .drawer{z-index:50}.scrim{z-index:49}
+  .dh{flex-wrap:wrap;padding:12px 14px;position:relative}.dht{flex:1 1 100%!important;padding-inline-end:44px}
+  .dh h3{font-size:18px}#dAct{order:3;width:100%}#dAct .btn{flex:1 1 auto}
+  #dClose{position:absolute;top:8px;right:8px;min-height:44px;min-width:44px}
+  .db{padding:14px}.dl{grid-template-columns:9em minmax(0,1fr)}.db .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+@media(max-width:380px){main .tiles{grid-template-columns:1fr}.sidefoot #exportBtn{display:none!important}}
 </style>
 <div class="app">
 <aside class="side top">
   <div class="brand"><div class="mark" aria-hidden="true">W2</div><div><h1>W2 CRM</h1><small>Informatics service</small></div></div>
   <nav aria-label="Sections">
-    <a href="#dashboard"><span class="ic" aria-hidden="true">⌂</span>Home</a>
-    <a href="#renewals"><span class="ic" aria-hidden="true">⏰</span>Renewals due</a>
-    <a href="#follow-ups"><span class="ic" aria-hidden="true">☑</span>Follow-ups</a>
-    <a href="#install-base"><span class="ic" aria-hidden="true">☰</span>All SIDs</a>
-    <a href="#accounts"><span class="ic" aria-hidden="true">🏢</span>Customers</a>
+    <a href="#dashboard" data-s="Home"><span class="ic" aria-hidden="true">⌂</span>Home</a>
+    <a href="#renewals" data-s="Renewals"><span class="ic" aria-hidden="true">⏰</span>Renewals due</a>
+    <a href="#follow-ups" data-s="Follow-ups"><span class="ic" aria-hidden="true">☑</span>Follow-ups</a>
+    <a href="#install-base" data-s="SIDs"><span class="ic" aria-hidden="true">☰</span>All SIDs</a>
+    <a href="#accounts" data-s="Customers"><span class="ic" aria-hidden="true">🏢</span>Customers</a>
     <span class="sep"></span>
-    <a href="#add-sid" class="add" hidden><span class="ic" aria-hidden="true">＋</span>Add SID</a>
-    <a href="#admin" class="adm" hidden><span class="ic" aria-hidden="true">⇪</span>Upload &amp; admin</a>
+    <a href="#add-sid" class="add" data-s="Add" hidden><span class="ic" aria-hidden="true">＋</span>Add SID</a>
+    <a href="#admin" class="adm" data-s="Admin" hidden><span class="ic" aria-hidden="true">⇪</span>Upload &amp; admin</a>
   </nav>
   <div class="sidefoot">
     <span class="who" id="whoAmI"></span>
@@ -300,7 +326,7 @@ body.widget #widget{display:flex}
 </section>
 <div class="scrim" id="scrim"></div>
 <aside class="drawer" id="drawer" aria-modal="true" role="dialog" aria-labelledby="dTitle">
-  <div class="dh"><div style="flex:1"><h3 id="dTitle"></h3><div class="mute" id="dSub"></div></div><div id="dAct" style="display:flex;gap:6px;flex-wrap:wrap"></div><button class="btn ghost" id="dClose" type="button" aria-label="Close">✕</button></div>
+  <div class="dh"><div class="dht" style="flex:1"><h3 id="dTitle"></h3><div class="mute" id="dSub"></div></div><div id="dAct" style="display:flex;gap:6px;flex-wrap:wrap"></div><button class="btn ghost" id="dClose" type="button" aria-label="Close">✕</button></div>
   <div class="db" id="dBody"></div>
 </aside>
 
