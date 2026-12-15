@@ -267,12 +267,13 @@ $lapRow = {
 }
 $callRow = {
     param($it, $x, $ry, $w)
-    $txt = $it.status; $c = $mute
-    if ($it.isNew) { $txt = 'NEW'; $c = Brush $cRed } elseif ($it.status -eq 'Received') { $c = Brush $cAmber }
-    if ($it.urgency -eq 'System down') { $txt = $txt + ' - down'; $c = Brush $cRed }
-    Text $it.account ($x + 22) $ry ($w - 340) 26 (Font 16 'Bold') $ink
-    Text $it.id ($x + $w - 310) ($ry + 2) 120 24 (Font 14) $mute
-    Text $txt ($x + $w - 190) ($ry + 2) 168 24 (Font 14 'Bold') $c $right
+    # who has taken the call, so nobody else goes; until then its status (Received ...)
+    if ($it.engineer) { $txt = 'Taken: ' + $it.engineer; $c = Brush $cBlue } else { $txt = $it.status; $c = Brush $cAmber }
+    if ($it.isNew -and -not $it.engineer) { $txt = 'NEW - ' + $txt; $c = Brush $cRed }
+    if ($it.urgency -eq 'System down' -and -not $it.engineer) { $c = Brush $cRed }
+    Text $it.account ($x + 22) $ry ($w - 380) 26 (Font 16 'Bold') $ink
+    Text $it.id ($x + $w - 350) ($ry + 2) 110 24 (Font 14) $mute
+    Text $txt ($x + $w - 236) ($ry + 2) 214 24 (Font 14 'Bold') $c $right
 }
 $fuRow = {
     param($it, $x, $ry, $w)
