@@ -29,6 +29,12 @@ export async function onRequestPatch({ request, env, params, data }) {
     if (v && !/^\d{4}-\d{2}-\d{2}$/.test(v)) return json({ error: "Bad visit date." }, 400);
     if (v !== (call.visitDate || "")) { next.visitDate = v; if (v) said.push(`Visit on ${new Date(v + "T00:00:00Z").toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric", timeZone: "UTC" })}`); }
   }
+  // a new visit date means the visit is planned: no need to change the status by hand
+  if (next.visitDate && next.visitDate !== (call.visitDate || "") && ["Received", "Engineer assigned"].includes(next.status)) {
+    next.status = "Visit planned"; delete next.closedAt;
+    const i = said.findIndex((x) => x.startsWith("Status: "));
+    if (i >= 0) said[i] = "Status: Visit planned"; else said.unshift("Status: Visit planned");
+  }
   const msg = clip(b.message, 2000);
   if (b.seen) next.seenByW2 = true;
   const now = new Date().toISOString();

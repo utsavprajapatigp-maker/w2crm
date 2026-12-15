@@ -120,9 +120,9 @@
       ${(c.photos || []).length ? `<div class="cphotos">${c.photos.map((p, i) => `<a href="/api/staff/photo/${esc(p)}" target="_blank" rel="noopener" title="Open full size"><img src="/api/staff/photo/${esc(p)}" alt="Photo ${i + 1} from the customer" loading="lazy"></a>`).join("")}</div>` : ""}
       <h4>Update the customer</h4>
       <form class="note" id="callForm" novalidate>
-        <div class="row"><label style="flex:1 1 180px;display:grid;gap:4px;font-size:13.5px;font-weight:600">Status <span class="mute" style="font-weight:400">(choose Closed when the job is done)</span><select name="status">${STAT.map((x) => `<option ${x === c.status ? "selected" : ""}>${x}</option>`).join("")}</select></label>
+        <div class="row"><label style="flex:1 1 180px;display:grid;gap:4px;font-size:13.5px;font-weight:600">Status <span class="mute" style="font-weight:400">(choose Closed when the job is done)</span><select name="status">${STAT.filter((x) => x !== "Engineer assigned" || c.status === x).map((x) => `<option ${x === c.status ? "selected" : ""}>${x}</option>`).join("")}</select></label>
         ${W.S.canWrite ? `<label style="flex:1 1 180px;display:grid;gap:4px;font-size:13.5px;font-weight:600">Engineer <span class="mute" style="font-weight:400">(admin: give or move the call)</span><input name="engineer" list="dlPeople" value="${esc(c.engineer || "")}"></label>` : ""}
-        <label style="flex:1 1 150px;display:grid;gap:4px;font-size:13.5px;font-weight:600">Visit date<input type="date" name="visitDate" value="${esc(c.visitDate || "")}"></label></div>
+        <label style="flex:1 1 150px;display:grid;gap:4px;font-size:13.5px;font-weight:600">Visit date <span class="mute" style="font-weight:400">(sets Visit planned)</span><input type="date" name="visitDate" value="${esc(c.visitDate || "")}"></label></div>
         <label style="display:grid;gap:4px;font-size:13.5px;font-weight:600">Message to the customer <span class="mute" style="font-weight:400">(they see it on the portal as "W2 Support")</span><textarea name="message" placeholder="e.g. Engineer will bring a spare power supply."></textarea></label>
         <div class="row"><button class="btn pri" type="submit">Save &amp; update customer</button><span class="hint" id="callMsg" role="status"></span></div>
       </form>
