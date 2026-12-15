@@ -40,6 +40,11 @@ export async function onRequestGet({ request, env }) {
     .sort((a, b) => b.n - a.n);
   const open = acts.filter((a) => !a.done).sort((a, b) => String(a.due || "9").localeCompare(String(b.due || "9")));
 
+  // customer calls from the support portal (open ones, newest first; "new" = nobody at W2 has opened it yet)
+  const calls = (await listDocs(env.DB, "calls")).map((d) => ({ id: d.id, ...d.data }))
+    .filter((c) => c.status !== "Closed").sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+  const newCalls = calls.filter((c) => !c.seenByW2);
+
   const regions = {};
   for (const r of sids) {
     const g = r.region || "Other";
@@ -63,7 +68,13 @@ export async function onRequestGet({ request, env }) {
       lapsedLive: lapsed.length,
       openFollowUps: open.length,
       overdueFollowUps: open.filter((a) => (daysTo(a.due, t0) ?? 1) < 0).length,
+      openCalls: calls.length,
+      newCalls: newCalls.length,
     },
+    calls: [...newCalls, ...calls.filter((c) => c.seenByW2)].slice(0, 8).map((c) => ({
+      id: c.id, account: c.customerName || "", sid: c.sid || "", problem: c.problem || "", urgency: c.urgency || "",
+      status: c.status || "", isNew: !c.seenByW2, days: daysTo(String(c.createdAt || "").slice(0, 10), t0),
+    })),
     due30: due30.slice(0, 8).map(row),
     lapsed: lapsed.slice(0, 6).map(row),
     followUps: open.slice(0, 6).map((a) => ({ account: a.account || "", type: a.type || "", due: a.due || "", days: daysTo(a.due, t0), note: String(a.text || "").slice(0, 80) })),

@@ -1,6 +1,6 @@
 # W2 CRM desktop wallpaper
 # Fetches the latest summary from the CRM and draws it as the desktop wallpaper.
-# Installed by setup.bat into %LOCALAPPDATA%\W2CRM and run at login and every hour.
+# Installed by setup.bat into %LOCALAPPDATA%\W2CRM and run at login and every 15 minutes.
 # Works with Windows PowerShell 5.1 (built into Windows 10/11).
 param([switch]$Restore)
 
@@ -52,6 +52,18 @@ try {
 } catch {
     Write-Log ("Could not fetch CRM data: " + $_.Exception.Message)
     exit 1
+}
+
+# Older installs refreshed hourly: switch the scheduled refresh to every 15 minutes, once.
+$Mark15 = Join-Path $Dir 'every15.txt'
+if (-not (Test-Path $Mark15)) {
+    try {
+        $vbs = Join-Path $Dir 'run.vbs'
+        if (Test-Path $vbs) {
+            $null = & schtasks.exe /create /tn 'W2 CRM Wallpaper' /tr ('wscript.exe "' + $vbs + '"') /sc minute /mo 15 /f 2>&1
+            if ($LASTEXITCODE -eq 0) { Set-Content -Path $Mark15 -Value (Get-Date -Format 'yyyy-MM-dd HH:mm') ; Write-Log 'Refresh set to every 15 minutes.' }
+        }
+    } catch { }
 }
 
 # ---------- size ----------
@@ -140,17 +152,19 @@ Text 'What needs attention' ($X0 + 70) 40 900 44 (Font 34 'Bold') $ink
 $when = (Get-Date).ToString('dddd, dd MMM yyyy  h:mm tt')
 Text ("W2 Informatics CRM  -  {0} SIDs, {1} LIVE  -  updated {2}" -f $t.sids, $t.live, $when) ($X0 + 72) 84 1100 26 (Font 17) $mute
 
-# attention tiles (same four as the CRM Home page)
+# attention tiles: new customer calls, then the same four as the CRM Home page
 $due30n = $t.due30; if ($null -eq $due30n) { $due30n = @($d.due30).Count }
 $od = [int]$t.overdueFollowUps
+$nc = [int]$t.newCalls; $oc = [int]$t.openCalls
 $tiles = @(
-    @([string]$t.lapsedLive, 'Lapsed, still LIVE', 'AMC or warranty ended - chase renewal', $(if ([int]$t.lapsedLive -gt 0) { $cRed } else { $cLine }), $(if ([int]$t.lapsedLive -gt 0) { Brush $cRed } else { $ink })),
-    @([string]$due30n, 'Due in 30 days', 'AMC or warranty ending soon', $(if ([int]$due30n -gt 0) { $cAmberLine } else { $cLine }), $(if ([int]$due30n -gt 0) { Brush $cAmber } else { $ink })),
+    @([string]$nc, 'New customer calls', $(if ($oc -gt 0) { "$oc open in total" } else { 'From the support portal' }), $(if ($nc -gt 0) { $cRed } else { $cLine }), $(if ($nc -gt 0) { Brush $cRed } else { $ink })),
+    @([string]$t.lapsedLive, 'Lapsed, still LIVE', 'Chase the renewal', $(if ([int]$t.lapsedLive -gt 0) { $cRed } else { $cLine }), $(if ([int]$t.lapsedLive -gt 0) { Brush $cRed } else { $ink })),
+    @([string]$due30n, 'Due in 30 days', 'AMC or warranty ending', $(if ([int]$due30n -gt 0) { $cAmberLine } else { $cLine }), $(if ([int]$due30n -gt 0) { Brush $cAmber } else { $ink })),
     @([string]$t.due90, 'Due in 90 days', 'Plan these renewals', $cBlue, $ink),
     @([string]$t.openFollowUps, 'Open follow-ups', $(if ($od -gt 0) { "$od overdue" } else { 'Nothing overdue' }), $(if ($od -gt 0) { $cRed } else { $cLine }), $ink)
 )
-$gap = 18; $tw = ($CW - $gap * 3) / 4; $ty = 132; $th = 132
-for ($i = 0; $i -lt 4; $i++) {
+$gap = 18; $tw = ($CW - $gap * 4) / 5; $ty = 132; $th = 132
+for ($i = 0; $i -lt 5; $i++) {
     $x = $X0 + $i * ($tw + $gap)
     Card $x $ty $tw $th
     $g.FillPath((Brush $tiles[$i][3]), (RoundRect $x $ty 7 $th 3))
@@ -230,6 +244,15 @@ $lapRow = {
     Text $it.sid ($x + $w - 260) ($ry + 2) 130 24 (Font 14) $mute
     Text (DaysText $it.days) ($x + $w - 130) ($ry + 2) 108 24 (Font 14 'Bold') (Brush $cRed) $right
 }
+$callRow = {
+    param($it, $x, $ry, $w)
+    $txt = $it.status; $c = $mute
+    if ($it.isNew) { $txt = 'NEW'; $c = Brush $cRed } elseif ($it.status -eq 'Received') { $c = Brush $cAmber }
+    if ($it.urgency -eq 'System down') { $txt = $txt + ' - down'; $c = Brush $cRed }
+    Text $it.account ($x + 22) $ry ($w - 340) 26 (Font 16 'Bold') $ink
+    Text $it.id ($x + $w - 310) ($ry + 2) 120 24 (Font 14) $mute
+    Text $txt ($x + $w - 190) ($ry + 2) 168 24 (Font 14 'Bold') $c $right
+}
 $fuRow = {
     param($it, $x, $ry, $w)
     $c = $mute; if ($null -ne $it.days -and [int]$it.days -lt 0) { $c = Brush $cRed }
@@ -237,12 +260,13 @@ $fuRow = {
     $dueTxt = ''; if ($it.due) { $dueTxt = 'due ' + (ShortDate $it.due) }
     Text $dueTxt ($x + $w - 170) ($ry + 2) 148 24 (Font 14 'Bold') $c $right
 }
-[void](ListCard $X0 $y $half ("Renewals due in the next 30 days  ({0})" -f $due30n) $d.due30 $nRows $dueRow 'Nothing due in the next 30 days.')
-$lapN = [Math]::Max(1, [Math]::Min(5, $nRows - 3))
-$hr1 = ListCard ($X0 + $half + $gap) $y $half ("Lapsed, still LIVE  ({0})" -f $t.lapsedLive) $d.lapsed $lapN $lapRow 'None - every LIVE site is covered.'
-$fuRoom = [int]((1060 - ($y + $hr1 + 16) - 58) / 36)
-if ($fuRoom -ge 1) {
-    [void](ListCard ($X0 + $half + $gap) ($y + $hr1 + 16) $half 'Open follow-ups' $d.followUps ([Math]::Min(4, $fuRoom)) $fuRow 'No open follow-ups.')
+# left: customer calls; right: renewals due, then lapsed if there is room
+[void](ListCard $X0 $y $half ("Customer calls  ({0} new, {1} open)" -f $nc, $oc) $d.calls $nRows $callRow 'No open customer calls.')
+$dueN = [Math]::Max(1, [Math]::Min(5, $nRows - 3))
+$hr1 = ListCard ($X0 + $half + $gap) $y $half ("Renewals due in the next 30 days  ({0})" -f $due30n) $d.due30 $dueN $dueRow 'Nothing due in the next 30 days.'
+$lapRoom = [int]((1060 - ($y + $hr1 + 16) - 58) / 36)
+if ($lapRoom -ge 1) {
+    [void](ListCard ($X0 + $half + $gap) ($y + $hr1 + 16) $half ("Lapsed, still LIVE  ({0})" -f $t.lapsedLive) $d.lapsed ([Math]::Min(4, $lapRoom)) $lapRow 'None - every LIVE site is covered.')
 }
 
 # ---------- save & apply ----------
@@ -253,7 +277,7 @@ $out = $a; if ($cur -eq $a) { $out = $b2 }
 try {
     $bmp.Save($out, [System.Drawing.Imaging.ImageFormat]::Png)
     Set-Wallpaper $out
-    Write-Log ("Wallpaper updated: {0} SIDs, {1} due in 30 days" -f $t.sids, @($d.due30).Count)
+    Write-Log ("Wallpaper updated: {0} SIDs, {1} due in 30 days, {2} new customer calls" -f $t.sids, @($d.due30).Count, $nc)
 } catch {
     Write-Log ("Could not set wallpaper: " + $_.Exception.Message)
     exit 2
