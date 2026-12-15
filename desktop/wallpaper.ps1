@@ -54,16 +54,23 @@ try {
     exit 1
 }
 
-# Older installs refreshed less often: switch the scheduled refresh to every 5 minutes, once.
-$Mark5 = Join-Path $Dir 'every5.txt'
-if (-not (Test-Path $Mark5)) {
-    try {
-        $vbs = Join-Path $Dir 'run.vbs'
-        if (Test-Path $vbs) {
-            $null = & schtasks.exe /create /tn 'W2 CRM Wallpaper' /tr ('wscript.exe "' + $vbs + '"') /sc minute /mo 5 /f 2>&1
-            if ($LASTEXITCODE -eq 0) { Set-Content -Path $Mark5 -Value (Get-Date -Format 'yyyy-MM-dd HH:mm') ; Write-Log 'Refresh set to every 5 minutes.' }
+# Make sure the refresh runs every 5 minutes, also on battery (laptops) and after sleep. Done once per version.
+$MarkTask = Join-Path $Dir 'task-v2.txt'
+if (-not (Test-Path $MarkTask)) {
+    $vbs = Join-Path $Dir 'run.vbs'
+    if (Test-Path $vbs) {
+        try {
+            $act = New-ScheduledTaskAction -Execute 'wscript.exe' -Argument ('"' + $vbs + '"')
+            $trg = New-ScheduledTaskTrigger -Once -At ((Get-Date).AddMinutes(1)) -RepetitionInterval (New-TimeSpan -Minutes 5) -RepetitionDuration (New-TimeSpan -Days 3650)
+            $set = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable -MultipleInstances IgnoreNew -ExecutionTimeLimit (New-TimeSpan -Minutes 5)
+            $null = Register-ScheduledTask -TaskName 'W2 CRM Wallpaper' -Action $act -Trigger $trg -Settings $set -Force
+            Set-Content -Path $MarkTask -Value (Get-Date -Format 'yyyy-MM-dd HH:mm')
+            Write-Log 'Refresh scheduled every 5 minutes (also on battery and after sleep).'
+        } catch {
+            Write-Log ('Could not schedule the 5-minute refresh: ' + $_.Exception.Message)
+            try { $null = & schtasks.exe /create /tn 'W2 CRM Wallpaper' /tr ('wscript.exe "' + $vbs + '"') /sc minute /mo 5 /f 2>&1 } catch { }
         }
-    } catch { }
+    }
 }
 
 # ---------- size ----------
