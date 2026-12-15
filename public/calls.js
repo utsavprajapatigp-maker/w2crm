@@ -121,7 +121,7 @@
       <h4>Update the customer</h4>
       <form class="note" id="callForm" novalidate>
         <div class="row"><label style="flex:1 1 180px;display:grid;gap:4px;font-size:13.5px;font-weight:600">Status<select name="status">${STAT.map((x) => `<option ${x === c.status ? "selected" : ""}>${x}</option>`).join("")}</select></label>
-        <label style="flex:1 1 180px;display:grid;gap:4px;font-size:13.5px;font-weight:600">Engineer<input name="engineer" list="dlPeople" value="${esc(c.engineer || "")}"></label>
+        ${W.S.canWrite ? `<label style="flex:1 1 180px;display:grid;gap:4px;font-size:13.5px;font-weight:600">Engineer <span class="mute" style="font-weight:400">(admin: give or move the call)</span><input name="engineer" list="dlPeople" value="${esc(c.engineer || "")}"></label>` : ""}
         <label style="flex:1 1 150px;display:grid;gap:4px;font-size:13.5px;font-weight:600">Visit date<input type="date" name="visitDate" value="${esc(c.visitDate || "")}"></label></div>
         <label style="display:grid;gap:4px;font-size:13.5px;font-weight:600">Message to the customer <span class="mute" style="font-weight:400">(they see it on the portal as "W2 Support")</span><textarea name="message" placeholder="e.g. Engineer will bring a spare power supply."></textarea></label>
         <div class="row"><button class="btn pri" type="submit">Save &amp; update customer</button>${c.status !== "Closed" ? '<button class="btn" type="button" id="cClose">Close call</button>' : ""}<span class="hint" id="callMsg" role="status"></span></div>
@@ -131,8 +131,8 @@
     const f = $("#callForm");
     f.addEventListener("input", () => (f.dataset.dirty = "1"));
     const send = async (extra) => {
-      const msg = $("#callMsg"), body = { status: f.status.value, engineer: f.engineer.value.trim(), visitDate: f.visitDate.value, message: f.message.value.trim(), seen: true, ...extra };
-      if (body.status === "Engineer assigned" && !body.engineer) { msg.textContent = "Enter the engineer's name."; msg.className = "hint bad"; return; }
+      const msg = $("#callMsg"), body = { status: f.status.value, engineer: f.engineer ? f.engineer.value.trim() : undefined, visitDate: f.visitDate.value, message: f.message.value.trim(), seen: true, ...extra };
+      if (body.status === "Engineer assigned" && !(body.engineer ?? c.engineer)) { msg.textContent = f.engineer ? "Enter the engineer's name." : "Tap “I'll take this call” first."; msg.className = "hint bad"; return; }
       msg.textContent = "Saving…"; msg.className = "hint";
       try { const r = await api("PATCH", "/api/staff/calls/" + encodeURIComponent(id), body); const i = C.calls.findIndex((x) => x.id === id); if (i >= 0) C.calls[i] = r.call; delete f.dataset.dirty; badge(); render(); showCall(id); }
       catch (e) { msg.textContent = e.message; msg.className = "hint bad"; }
