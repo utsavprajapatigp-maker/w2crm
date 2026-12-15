@@ -1,6 +1,6 @@
 # W2 CRM desktop wallpaper
 # Fetches the latest summary from the CRM and draws it as the desktop wallpaper.
-# Installed by setup.bat into %LOCALAPPDATA%\W2CRM and run at login and every 15 minutes.
+# Installed by setup.bat into %LOCALAPPDATA%\W2CRM and run at login and every 5 minutes.
 # Works with Windows PowerShell 5.1 (built into Windows 10/11).
 param([switch]$Restore)
 
@@ -54,14 +54,14 @@ try {
     exit 1
 }
 
-# Older installs refreshed hourly: switch the scheduled refresh to every 15 minutes, once.
-$Mark15 = Join-Path $Dir 'every15.txt'
-if (-not (Test-Path $Mark15)) {
+# Older installs refreshed less often: switch the scheduled refresh to every 5 minutes, once.
+$Mark5 = Join-Path $Dir 'every5.txt'
+if (-not (Test-Path $Mark5)) {
     try {
         $vbs = Join-Path $Dir 'run.vbs'
         if (Test-Path $vbs) {
-            $null = & schtasks.exe /create /tn 'W2 CRM Wallpaper' /tr ('wscript.exe "' + $vbs + '"') /sc minute /mo 15 /f 2>&1
-            if ($LASTEXITCODE -eq 0) { Set-Content -Path $Mark15 -Value (Get-Date -Format 'yyyy-MM-dd HH:mm') ; Write-Log 'Refresh set to every 15 minutes.' }
+            $null = & schtasks.exe /create /tn 'W2 CRM Wallpaper' /tr ('wscript.exe "' + $vbs + '"') /sc minute /mo 5 /f 2>&1
+            if ($LASTEXITCODE -eq 0) { Set-Content -Path $Mark5 -Value (Get-Date -Format 'yyyy-MM-dd HH:mm') ; Write-Log 'Refresh set to every 5 minutes.' }
         }
     } catch { }
 }
