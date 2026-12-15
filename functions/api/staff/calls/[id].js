@@ -8,6 +8,12 @@ export async function onRequestPatch({ request, env, params, data }) {
   let b; try { b = await readJson(request, 20000); } catch (r) { return r; }
   const call = /^C-\d{4}-\d{3,}$/.test(params.id || "") ? await getDoc(env.DB, "calls", params.id) : null;
   if (!call) return json({ error: "Call not found." }, 404);
+  // "I'll take this call": only if nobody else has it yet
+  if (b.take) {
+    const me = String(data.user || "").trim();
+    if (call.engineer && call.engineer.toLowerCase() !== me.toLowerCase()) return json({ error: `Already taken by ${call.engineer.replace(/\.+$/, "")}.`, takenBy: call.engineer }, 409);
+    b.engineer = me; if (!b.status || b.status === "Received") b.status = "Engineer assigned";
+  }
   const next = { ...call }, said = [];
   if (b.status !== undefined) {
     if (!STATUSES.includes(b.status)) return json({ error: "Unknown status." }, 400);

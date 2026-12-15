@@ -73,7 +73,7 @@ export async function onRequestGet({ request, env }) {
     },
     calls: [...newCalls, ...calls.filter((c) => c.seenByW2)].slice(0, 8).map((c) => ({
       id: c.id, account: c.customerName || "", sid: c.sid || "", problem: c.problem || "", urgency: c.urgency || "",
-      status: c.status || "", isNew: !c.seenByW2, days: daysTo(String(c.createdAt || "").slice(0, 10), t0),
+      status: c.status || "", engineer: c.engineer || "", isNew: !c.seenByW2, days: daysTo(String(c.createdAt || "").slice(0, 10), t0),
     })),
     due30: due30.slice(0, 8).map(row),
     lapsed: lapsed.slice(0, 6).map(row),
