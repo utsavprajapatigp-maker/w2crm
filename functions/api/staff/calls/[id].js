@@ -14,6 +14,10 @@ export async function onRequestPatch({ request, env, params, data }) {
     if (call.engineer && call.engineer.toLowerCase() !== me.toLowerCase()) return json({ error: `Already taken by ${call.engineer.replace(/\.+$/, "")}.`, takenBy: call.engineer }, 409);
     b.engineer = me; if (!b.status || b.status === "Received") b.status = "Engineer assigned";
   }
+  // only the admin gives a call to someone else or moves it; engineers use "I'll take this call"
+  if (!b.take && b.engineer !== undefined && clip(b.engineer, 60) !== (call.engineer || "") && data.role !== "admin") {
+    return json({ error: "Only the admin can give a call to someone else. Use “I'll take this call” to take it yourself." }, 403);
+  }
   const next = { ...call }, said = [];
   if (b.status !== undefined) {
     if (!STATUSES.includes(b.status)) return json({ error: "Unknown status." }, 400);
