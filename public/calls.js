@@ -93,7 +93,7 @@
       <td>${isNew(c) ? '<span class="newdot" title="New"></span>' : ""}<b>${esc(c.id)}</b><div class="mute" style="font-size:13px">${esc(fdt(c.createdAt))}</div></td>
       <td class="acc">${esc(c.customerName)}<div class="mute" style="font-size:13px;font-weight:400">SID ${esc(c.sid || "—")}${c.product ? " · " + esc(c.product) : ""}</div></td>
       <td>${c.urgency === "System down" ? '<span class="chip c-bad">System down</span> ' : ""}${esc(c.problem)}<div class="mute" style="font-size:13px">${esc(String(c.text || "").slice(0, 90))}${String(c.text || "").length > 90 ? "…" : ""}</div></td>
-      <td>${(c.photos || []).length || "—"}</td><td>${supChip(c)}</td><td>${stChip(c.status)}${c.engineer ? `<div class="mute" style="font-size:13px">${esc(c.engineer)}</div>` : ""}</td></tr>`).join("")
+      <td>${(c.photos || []).length || "—"}</td><td>${supChip(c)}</td><td>${stChip(c.status)}${c.engineer ? `<div style="font-size:13px;font-weight:600;color:var(--em2)">Taken: ${esc(c.engineer)}</div>` : ""}</td></tr>`).join("")
       || `<tr><td colspan="6" class="empty">${C.loaded ? (C.filter === "new" ? "No new calls. Nice." : "No calls here.") : "Loading…"}</td></tr>`;
   }
   document.addEventListener("click", (e) => { const r = e.target.closest("tr[data-call]"); if (r) showCall(r.dataset.call); });
@@ -116,6 +116,7 @@
       <dt>Contact</dt><dd>${esc(c.contactName)} · <a href="tel:${esc(String(c.phone || "").replace(/[^\d+]/g, ""))}">${esc(c.phone)}</a></dd>
       <dt>Best time</dt><dd>${esc(c.visitTime || "Any time")}</dd></dl>
       <div style="white-space:pre-line;overflow-wrap:anywhere;background:var(--soft);border-radius:10px;padding:12px 14px">${esc(c.text)}</div>
+      ${c.status === "Closed" ? "" : c.engineer ? `<div class="creds" style="background:var(--emSoft);border-color:#bfdbfe;margin:12px 0"><b>Taken by ${esc(c.engineer)}</b></div>` : `<div style="margin:12px 0"><button class="btn pri" type="button" id="cTake" style="min-height:48px;width:100%">I'll take this call</button><span class="hint" id="takeMsg" role="status"></span></div>`}
       ${(c.photos || []).length ? `<div class="cphotos">${c.photos.map((p, i) => `<a href="/api/staff/photo/${esc(p)}" target="_blank" rel="noopener" title="Open full size"><img src="/api/staff/photo/${esc(p)}" alt="Photo ${i + 1} from the customer" loading="lazy"></a>`).join("")}</div>` : ""}
       <h4>Update the customer</h4>
       <form class="note" id="callForm" novalidate>
@@ -138,6 +139,11 @@
     };
     f.addEventListener("submit", (e) => { e.preventDefault(); send(); });
     $("#cClose")?.addEventListener("click", () => send({ status: "Closed" }));
+    $("#cTake")?.addEventListener("click", async (e) => {
+      const msg = $("#takeMsg"); e.target.disabled = true; msg.textContent = "Saving…"; msg.className = "hint";
+      try { const r = await api("PATCH", "/api/staff/calls/" + encodeURIComponent(id), { take: true, seen: true }); const i = C.calls.findIndex((x) => x.id === id); if (i >= 0) C.calls[i] = r.call; badge(); render(); showCall(id); }
+      catch (er) { msg.textContent = er.message; msg.className = "hint bad"; e.target.disabled = false; load(); }
+    });
     $("#cOpenSid")?.addEventListener("click", () => W.showSid(c.sidId));
     W.openDrawer();
     if (!c.seenByW2) api("PATCH", "/api/staff/calls/" + encodeURIComponent(id), { seen: true }).then((r) => { const i = C.calls.findIndex((x) => x.id === id); if (i >= 0) C.calls[i] = { ...C.calls[i], seenByW2: true }; badge(); if (location.hash === "#calls") render(); }).catch(() => {});
