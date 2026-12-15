@@ -54,23 +54,37 @@ try {
     exit 1
 }
 
-# Make sure the refresh runs every 5 minutes, also on battery (laptops) and after sleep. Done once per version.
-$MarkTask = Join-Path $Dir 'task-v2.txt'
-if (-not (Test-Path $MarkTask)) {
-    $vbs = Join-Path $Dir 'run.vbs'
-    if (Test-Path $vbs) {
-        try {
-            $act = New-ScheduledTaskAction -Execute 'wscript.exe' -Argument ('"' + $vbs + '"')
-            $trg = New-ScheduledTaskTrigger -Once -At ((Get-Date).AddMinutes(1)) -RepetitionInterval (New-TimeSpan -Minutes 5) -RepetitionDuration (New-TimeSpan -Days 3650)
-            $set = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable -MultipleInstances IgnoreNew -ExecutionTimeLimit (New-TimeSpan -Minutes 5)
-            $null = Register-ScheduledTask -TaskName 'W2 CRM Wallpaper' -Action $act -Trigger $trg -Settings $set -Force
-            Set-Content -Path $MarkTask -Value (Get-Date -Format 'yyyy-MM-dd HH:mm')
-            Write-Log 'Refresh scheduled every 5 minutes (also on battery and after sleep).'
-        } catch {
-            Write-Log ('Could not schedule the 5-minute refresh: ' + $_.Exception.Message)
-            try { $null = & schtasks.exe /create /tn 'W2 CRM Wallpaper' /tr ('wscript.exe "' + $vbs + '"') /sc minute /mo 5 /f 2>&1 } catch { }
-        }
+# Keep the wallpaper fresh every 5 minutes with a small hidden loop that starts at sign-in.
+# (No Task Scheduler: many office PCs block it.) The loop stops if this script is removed.
+try {
+    $ps1 = Join-Path $Dir 'wallpaper.ps1'
+    $loop = Join-Path $Dir 'loop.vbs'
+    $loopText = @"
+' W2 CRM wallpaper: redraw every 5 minutes. Started at sign-in from the Startup folder.
+Set fso = CreateObject("Scripting.FileSystemObject")
+Set sh = CreateObject("WScript.Shell")
+Set wmi = GetObject("winmgmts:\\.\root\cimv2")
+Set mine = wmi.ExecQuery("SELECT ProcessId FROM Win32_Process WHERE Name='wscript.exe' AND CommandLine LIKE '%W2CRM%loop.vbs%'")
+If mine.Count > 1 Then WScript.Quit
+Do
+  If Not fso.FileExists("$ps1") Then WScript.Quit
+  sh.Run "powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File ""$ps1""", 0, True
+  WScript.Sleep 300000
+Loop
+"@
+    if (-not (Test-Path $loop) -or (Get-Content $loop -Raw) -ne $loopText) { Set-Content -Path $loop -Value $loopText -NoNewline -Encoding ASCII }
+    # sign-in launcher (replaces the old one that only ran once)
+    $startup = Join-Path ([Environment]::GetFolderPath('Startup')) 'W2 CRM Wallpaper.vbs'
+    $launch = 'CreateObject("WScript.Shell").Run "wscript.exe ""' + $loop + '""", 0, False'
+    if (-not (Test-Path $startup) -or (Get-Content $startup -Raw).Trim() -ne $launch) { Set-Content -Path $startup -Value $launch -Encoding ASCII }
+    # start the loop now if it isn't running yet
+    $running = @(Get-CimInstance Win32_Process -Filter "Name='wscript.exe'" | Where-Object { $_.CommandLine -like '*W2CRM*loop.vbs*' })
+    if ($running.Count -eq 0) {
+        Start-Process -FilePath 'wscript.exe' -ArgumentList ('"' + $loop + '"') -WindowStyle Hidden
+        Write-Log 'Started the 5-minute refresh.'
     }
+} catch {
+    Write-Log ('Could not start the 5-minute refresh: ' + $_.Exception.Message)
 }
 
 # ---------- size ----------
