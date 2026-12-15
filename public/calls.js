@@ -120,11 +120,11 @@
       ${(c.photos || []).length ? `<div class="cphotos">${c.photos.map((p, i) => `<a href="/api/staff/photo/${esc(p)}" target="_blank" rel="noopener" title="Open full size"><img src="/api/staff/photo/${esc(p)}" alt="Photo ${i + 1} from the customer" loading="lazy"></a>`).join("")}</div>` : ""}
       <h4>Update the customer</h4>
       <form class="note" id="callForm" novalidate>
-        <div class="row"><label style="flex:1 1 180px;display:grid;gap:4px;font-size:13.5px;font-weight:600">Status<select name="status">${STAT.map((x) => `<option ${x === c.status ? "selected" : ""}>${x}</option>`).join("")}</select></label>
+        <div class="row"><label style="flex:1 1 180px;display:grid;gap:4px;font-size:13.5px;font-weight:600">Status <span class="mute" style="font-weight:400">(choose Closed when the job is done)</span><select name="status">${STAT.map((x) => `<option ${x === c.status ? "selected" : ""}>${x}</option>`).join("")}</select></label>
         ${W.S.canWrite ? `<label style="flex:1 1 180px;display:grid;gap:4px;font-size:13.5px;font-weight:600">Engineer <span class="mute" style="font-weight:400">(admin: give or move the call)</span><input name="engineer" list="dlPeople" value="${esc(c.engineer || "")}"></label>` : ""}
         <label style="flex:1 1 150px;display:grid;gap:4px;font-size:13.5px;font-weight:600">Visit date<input type="date" name="visitDate" value="${esc(c.visitDate || "")}"></label></div>
         <label style="display:grid;gap:4px;font-size:13.5px;font-weight:600">Message to the customer <span class="mute" style="font-weight:400">(they see it on the portal as "W2 Support")</span><textarea name="message" placeholder="e.g. Engineer will bring a spare power supply."></textarea></label>
-        <div class="row"><button class="btn pri" type="submit">Save &amp; update customer</button>${c.status !== "Closed" ? '<button class="btn" type="button" id="cClose">Close call</button>' : ""}<span class="hint" id="callMsg" role="status"></span></div>
+        <div class="row"><button class="btn pri" type="submit">Save &amp; update customer</button><span class="hint" id="callMsg" role="status"></span></div>
       </form>
       <h4>History</h4>
       <div class="tl">${(c.updates || []).slice().reverse().map((u) => `<div class="u"><div class="av ${u.from === "w2" ? "w2" : ""}" aria-hidden="true">${u.from === "w2" ? "W2" : esc(String(u.name || "?").split(" ").map((x) => x[0]).join("").slice(0, 2).toUpperCase())}</div><div><div style="font-size:13px"><b>${esc(u.from === "w2" ? (u.name || "W2") + " (W2)" : u.name || "Customer")}</b> <span class="mute">· ${esc(fdt(u.at))}</span></div><div class="t">${esc(u.text)}</div>${u.photos && u.photos.length ? `<div class="mute" style="font-size:13px">${u.photos.length} photo${u.photos.length > 1 ? "s" : ""}</div>` : ""}</div></div>`).join("")}</div>`;
@@ -138,7 +138,6 @@
       catch (e) { msg.textContent = e.message; msg.className = "hint bad"; }
     };
     f.addEventListener("submit", (e) => { e.preventDefault(); send(); });
-    $("#cClose")?.addEventListener("click", () => send({ status: "Closed" }));
     $("#cTake")?.addEventListener("click", async (e) => {
       const msg = $("#takeMsg"); e.target.disabled = true; msg.textContent = "Saving…"; msg.className = "hint";
       try { const r = await api("PATCH", "/api/staff/calls/" + encodeURIComponent(id), { take: true, seen: true }); const i = C.calls.findIndex((x) => x.id === id); if (i >= 0) C.calls[i] = r.call; badge(); render(); showCall(id); }
